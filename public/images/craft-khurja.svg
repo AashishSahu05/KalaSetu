@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" fill="none">
+  <rect width="800" height="560" fill="#F3EFE4"/>
+  <rect x="24" y="24" width="752" height="512" rx="12" stroke="#1D4E6B" stroke-width="2" stroke-opacity="0.35"/>
+  <g>
+    <ellipse cx="400" cy="395" rx="150" ry="20" fill="#1D4E6B" fill-opacity="0.14"/>
+    <path d="M250 220 C250 330, 315 390, 400 390 C485 390, 550 330, 550 220 Z" fill="#1D4E6B" fill-opacity="0.88" stroke="#C59B45" stroke-width="2"/>
+    <ellipse cx="400" cy="220" rx="150" ry="26" fill="#FAF7EF" stroke="#1D4E6B" stroke-width="2"/>
+    <path d="M285 270 Q342 300 400 270 Q458 300 515 270" stroke="#FAF7EF" stroke-width="2" fill="none"/>
+    <path d="M308 320 Q354 344 400 320 Q446 344 492 320" stroke="#C59B45" stroke-width="2" fill="none"/>
+    <circle cx="400" cy="296" r="14" stroke="#FAF7EF" stroke-width="1.8" fill="#C59B45" fill-opacity="0.45"/>
+  </g>
+  <text x="400" y="502" text-anchor="middle" fill="#163D30" fill-opacity="0.78" font-family="Georgia, serif" font-size="18" letter-spacing="3">KHURJA · GLAZED STONEWARE POTTERY (ILLUSTRATIVE)</text>
+</svg>

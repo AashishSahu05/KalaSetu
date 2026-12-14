@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+:root {
+  --heritage-green: #163d30;
+  --heritage-green-deep: #0f2b22;
+  --heritage-green-soft: #215241;
+  --warm-ivory: #faf7ef;
+  --warm-ivory-card: #fffdf8;
+  --warm-sand: #f1ead8;
+  --antique-gold: #c59b45;
+  --antique-gold-soft: #e6d5ad;
+  --ink-primary: #1a2420;
+  --ink-muted: #52615b;
+  --border-heritage: #dfd5be;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--warm-ivory);
+    color: var(--ink-primary);
+  }
+
+  body {
+    background-color: var(--warm-ivory);
+    color: var(--ink-primary);
+    font-family: "Plus Jakarta Sans", "Inter", "SF Pro Text", "Noto Sans Devanagari", "Kohinoor Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-editorial {
+    font-family: "Cormorant Garamond", "Playfair Display", "Iowan Old Style", "Palatino Linotype", Georgia, "Noto Serif Devanagari", serif;
+    letter-spacing: -0.01em;
+  }
+}
+
+@keyframes gentleFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: gentleFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.heritage-pattern {
+  background-image: radial-gradient(rgba(197, 155, 69, 0.14) 1px, transparent 1px);
+  background-size: 22px 22px;
+}

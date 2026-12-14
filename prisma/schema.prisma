@@ -1,0 +1,389 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  BUYER
+  ARTISAN
+  ADMIN
+}
+
+enum VerificationStatus {
+  DEMO_SAMPLE
+  PENDING_REVIEW
+  VERIFIED
+}
+
+enum StockStatus {
+  READY_TO_SHIP
+  MADE_TO_ORDER
+}
+
+enum RequestStatus {
+  SUBMITTED
+  QUOTED
+  ACCEPTED
+  IN_PRODUCTION
+  QUALITY_CHECK
+  DELIVERED
+  CANCELLED
+}
+
+enum RfqStatus {
+  OPEN
+  QUOTED
+  AWARDED
+  CLOSED
+}
+
+enum QuotationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+}
+
+enum OrderType {
+  DIRECT_PRODUCT
+  CUSTOM_COMMISSION
+  BULK_RFQ
+}
+
+enum OrderStatus {
+  PENDING_CONFIRMATION
+  CONFIRMED
+  ADVANCE_RECEIVED
+  IN_PRODUCTION
+  QUALITY_INSPECTION
+  DISPATCHED
+  DELIVERED
+  DECLINED
+  CANCELLED
+}
+
+enum AdvanceStatus {
+  PENDING
+  SANDBOX_ESCROWED
+  RELEASED_TO_ARTISAN
+}
+
+enum SettlementStatus {
+  UNPAID
+  ADVANCE_PAID
+  SETTLED_SANDBOX
+}
+
+enum QualityStatus {
+  PENDING
+  PASSED
+  REVISION_REQUESTED
+}
+
+enum MilestoneStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum PaymentKind {
+  SANDBOX_MATERIAL_ADVANCE
+  SANDBOX_FINAL_SETTLEMENT
+  SANDBOX_DIRECT_PURCHASE
+}
+
+model User {
+  id               String   @id @default(cuid())
+  name             String
+  email            String   @unique
+  passwordHash     String
+  role             UserRole @default(BUYER)
+  phone            String?
+  organizationName String?
+  preferredLang    String   @default("en")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  artisanProfile ArtisanProfile?
+  orders         Order[]                   @relation("BuyerOrders")
+  customRequests CustomRequest[]           @relation("BuyerCustomRequests")
+  rfqs           BulkRfq[]                 @relation("BuyerRfqs")
+  savedArtisans  SavedArtisan[]
+  payments       PaymentRecord[]           @relation("BuyerPayments")
+  craftReports   CraftIntelligenceReport[]
+}
+
+model ArtisanProfile {
+  id                        String             @id @default(cuid())
+  userId                    String             @unique
+  slug                      String             @unique
+  displayName               String
+  craftSpecialization       String
+  district                  String
+  state                     String             @default("Uttar Pradesh")
+  experienceYears           Int
+  bio                       String
+  story                     String
+  avatarUrl                 String
+  coverImageUrl             String
+  materials                 String[]
+  customizationCapabilities String[]
+  acceptsCustomOrders       Boolean            @default(true)
+  acceptsBulkOrders         Boolean            @default(true)
+  minOrderQuantity          Int                @default(1)
+  monthlyCapacityUnits      Int                @default(100)
+  estimatedLeadDays         Int                @default(14)
+  verificationStatus        VerificationStatus @default(DEMO_SAMPLE)
+  isDemo                    Boolean            @default(true)
+  createdAt                 DateTime           @default(now())
+  updatedAt                 DateTime           @updatedAt
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  portfolioItems PortfolioItem[]
+  products       Product[]
+  customRequests CustomRequest[]
+  rfqs           BulkRfq[]
+  quotations     Quotation[]
+  orders         Order[]
+  savedBy        SavedArtisan[]
+  reviews        Review[]
+  payments       PaymentRecord[] @relation("ArtisanPayments")
+
+  @@index([district])
+  @@index([craftSpecialization])
+  @@index([verificationStatus])
+}
+
+model PortfolioItem {
+  id          String   @id @default(cuid())
+  artisanId   String
+  title       String
+  craftForm   String
+  description String
+  imageUrl    String
+  year        Int?
+  isDemo      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  artisan ArtisanProfile @relation(fields: [artisanId], references: [id], onDelete: Cascade)
+}
+
+model Product {
+  id           String      @id @default(cuid())
+  artisanId    String
+  slug         String      @unique
+  title        String
+  craftType    String
+  district     String
+  description  String
+  story        String
+  priceInr     Int
+  moq          Int         @default(1)
+  stockStatus  StockStatus @default(MADE_TO_ORDER)
+  leadTimeDays Int         @default(10)
+  materials    String[]
+  customizable Boolean     @default(true)
+  imageUrl     String
+  isDemo       Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  artisan ArtisanProfile @relation(fields: [artisanId], references: [id], onDelete: Cascade)
+  orders  Order[]
+
+  @@index([craftType])
+  @@index([district])
+}
+
+model Review {
+  id                 String   @id @default(cuid())
+  artisanId          String
+  authorName         String
+  organization       String?
+  rating             Int
+  comment            String
+  isVerifiedPurchase Boolean  @default(false)
+  createdAt          DateTime @default(now())
+
+  artisan ArtisanProfile @relation(fields: [artisanId], references: [id], onDelete: Cascade)
+}
+
+model SavedArtisan {
+  id        String   @id @default(cuid())
+  buyerId   String
+  artisanId String
+  createdAt DateTime @default(now())
+
+  buyer   User           @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  artisan ArtisanProfile @relation(fields: [artisanId], references: [id], onDelete: Cascade)
+
+  @@unique([buyerId, artisanId])
+}
+
+model CustomRequest {
+  id                  String        @id @default(cuid())
+  requestNumber       String        @unique
+  buyerId             String
+  artisanId           String?
+  title               String
+  craftType           String
+  districtPreference  String?
+  description         String
+  materialPreferences String
+  dimensionsOrSpecs   String?
+  quantity            Int
+  budgetInr           Int
+  deadlineDate        DateTime?
+  referenceImageUrls  String[]
+  status              RequestStatus @default(SUBMITTED)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  buyer      User            @relation("BuyerCustomRequests", fields: [buyerId], references: [id], onDelete: Cascade)
+  artisan    ArtisanProfile? @relation(fields: [artisanId], references: [id], onDelete: SetNull)
+  quotations Quotation[]
+  order      Order?
+}
+
+model BulkRfq {
+  id                  String    @id @default(cuid())
+  rfqNumber           String    @unique
+  buyerId             String
+  artisanId           String?
+  organizationName    String
+  title               String
+  craftCategory       String
+  districtPreference  String?
+  description         String
+  materialPreferences String
+  quantity            Int
+  targetBudgetInr     Int
+  deliveryLocation    String
+  deadlineDate        DateTime?
+  referenceImageUrls  String[]
+  status              RfqStatus @default(OPEN)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  buyer      User            @relation("BuyerRfqs", fields: [buyerId], references: [id], onDelete: Cascade)
+  artisan    ArtisanProfile? @relation(fields: [artisanId], references: [id], onDelete: SetNull)
+  quotations Quotation[]
+  order      Order?
+}
+
+model Quotation {
+  id                     String          @id @default(cuid())
+  quoteNumber            String          @unique
+  artisanId              String
+  customRequestId        String?
+  bulkRfqId              String?
+  unitPriceInr           Int
+  totalPriceInr          Int
+  materialAdvancePercent Int             @default(30)
+  materialAdvanceInr     Int
+  estimatedLeadDays      Int
+  materialsBreakdown     String
+  productionPlan         String
+  termsNote              String?
+  status                 QuotationStatus @default(PENDING)
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+
+  artisan       ArtisanProfile @relation(fields: [artisanId], references: [id], onDelete: Cascade)
+  customRequest CustomRequest? @relation(fields: [customRequestId], references: [id], onDelete: Cascade)
+  bulkRfq       BulkRfq?       @relation(fields: [bulkRfqId], references: [id], onDelete: Cascade)
+  order         Order?
+}
+
+model Order {
+  id                      String           @id @default(cuid())
+  orderNumber             String           @unique
+  buyerId                 String
+  artisanId               String
+  orderType               OrderType
+  productId               String?
+  customRequestId         String?          @unique
+  bulkRfqId               String?          @unique
+  acceptedQuotationId     String?          @unique
+  title                   String
+  quantity                Int
+  totalAmountInr          Int
+  materialAdvanceInr      Int              @default(0)
+  balanceAmountInr        Int              @default(0)
+  advanceStatus           AdvanceStatus    @default(PENDING)
+  settlementStatus        SettlementStatus @default(UNPAID)
+  status                  OrderStatus      @default(PENDING_CONFIRMATION)
+  qualityInspectionStatus QualityStatus    @default(PENDING)
+  qualityNotes            String?
+  shippingAddress         String
+  createdAt               DateTime         @default(now())
+  updatedAt               DateTime         @updatedAt
+
+  buyer             User                  @relation("BuyerOrders", fields: [buyerId], references: [id], onDelete: Cascade)
+  artisan           ArtisanProfile        @relation(fields: [artisanId], references: [id], onDelete: Cascade)
+  product           Product?              @relation(fields: [productId], references: [id], onDelete: SetNull)
+  customRequest     CustomRequest?        @relation(fields: [customRequestId], references: [id], onDelete: SetNull)
+  bulkRfq           BulkRfq?              @relation(fields: [bulkRfqId], references: [id], onDelete: SetNull)
+  acceptedQuotation Quotation?            @relation(fields: [acceptedQuotationId], references: [id], onDelete: SetNull)
+  milestones        ProductionMilestone[]
+  payments          PaymentRecord[]
+}
+
+model ProductionMilestone {
+  id               String          @id @default(cuid())
+  orderId          String
+  stepOrder        Int
+  title            String
+  description      String
+  status           MilestoneStatus @default(PENDING)
+  evidenceImageUrl String?
+  artisanNote      String?
+  completedAt      DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model PaymentRecord {
+  id              String      @id @default(cuid())
+  referenceNumber String      @unique
+  orderId         String
+  buyerId         String
+  artisanId       String
+  paymentKind     PaymentKind
+  amountInr       Int
+  currency        String      @default("INR")
+  isSandbox       Boolean     @default(true)
+  recipientNote   String
+  status          String      @default("RECORDED_SANDBOX")
+  createdAt       DateTime    @default(now())
+
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  buyer   User           @relation("BuyerPayments", fields: [buyerId], references: [id], onDelete: Cascade)
+  artisan ArtisanProfile @relation("ArtisanPayments", fields: [artisanId], references: [id], onDelete: Cascade)
+}
+
+model CraftIntelligenceReport {
+  id                 String   @id @default(cuid())
+  userId             String?
+  mode               String
+  imageName          String?
+  craftPrediction    String?
+  districtPrediction String?
+  confidenceScore    Float?
+  summary            String
+  visualEvidence     Json?
+  qualityFeedback    Json?
+  adaptionReasoning  String?
+  disclaimers        String[]
+  rawResponse        Json?
+  serviceStatus      String   @default("LIVE")
+  createdAt          DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}

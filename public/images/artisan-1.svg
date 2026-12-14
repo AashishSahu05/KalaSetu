@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <rect width="400" height="400" fill="#163D30"/>
+  <circle cx="200" cy="200" r="168" stroke="#C59B45" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <circle cx="200" cy="148" r="46" fill="#C59B45" fill-opacity="0.28" stroke="#C59B45" stroke-width="2"/>
+  <path d="M110 318 C115 248, 152 218, 200 218 C248 218, 285 248, 290 318" fill="#FAF7EF" fill-opacity="0.14" stroke="#C59B45" stroke-width="2"/>
+  <text x="200" y="366" text-anchor="middle" fill="#FAF7EF" font-family="Georgia, serif" font-size="14" letter-spacing="2">VARANASI · SAMPLE WORKSHOP</text>
+</svg>

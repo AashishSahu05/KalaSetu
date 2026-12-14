@@ -1,0 +1,105 @@
+import React from "react";
+import Link from "next/link";
+import { BrandName } from "./brand-mark";
+
+export function SiteFooter() {
+  return (
+    <footer className="border-t border-[#DFD5BE] bg-[#163D30] text-[#FAF7EF]">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="grid gap-10 md:grid-cols-4">
+          <div className="md:col-span-2 space-y-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-md border border-[#C59B45]/50 bg-[#0F2B22] font-editorial font-bold text-[#C59B45]">
+                क
+              </div>
+              <BrandName className="text-2xl text-[#FAF7EF]" />
+            </div>
+            <p className="max-w-md text-sm text-[#FAF7EF]/80">
+              Discover the Artisan. Commission the Craft. Empower the Creator. Built for Hack
+              Uttar Pradesh by Team Veyronix as an artisan-first ODOP marketplace and B2B
+              procurement bridge.
+            </p>
+            <p className="text-xs text-[#E6D5AD]">
+              Demonstration transparency: Seeded profiles and craft previews are labeled as
+              Sample Demonstration Data. Payments operate strictly in Sandbox Ledger mode.
+            </p>
+          </div>
+
+          <div className="space-y-2.5 text-sm">
+            <p className="font-semibold text-[#C59B45] uppercase tracking-wider text-xs">
+              Marketplace
+            </p>
+            <ul className="space-y-2 text-[#FAF7EF]/85">
+              <li>
+                <Link href="/artisans" className="hover:text-[#C59B45]">
+                  Discover Artisans
+                </Link>
+              </li>
+              <li>
+                <Link href="/crafts" className="hover:text-[#C59B45]">
+                  Explore UP Crafts
+                </Link>
+              </li>
+              <li>
+                <Link href="/commission" className="hover:text-[#C59B45]">
+                  Custom Commission
+                </Link>
+              </li>
+              <li>
+                <Link href="/business-orders" className="hover:text-[#C59B45]">
+                  Business &amp; Bulk Orders
+                </Link>
+              </li>
+              <li>
+                <Link href="/rfq" className="hover:text-[#C59B45]">
+                  Request for Quotation (RFQ)
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-2.5 text-sm">
+            <p className="font-semibold text-[#C59B45] uppercase tracking-wider text-xs">
+              Intelligence &amp; Portals
+            </p>
+            <ul className="space-y-2 text-[#FAF7EF]/85">
+              <li>
+                <Link href="/craft-intelligence" className="hover:text-[#C59B45]">
+                  Craft Intelligence (FastAPI)
+                </Link>
+              </li>
+              <li>
+                <Link href="/dashboard/buyer" className="hover:text-[#C59B45]">
+                  Buyer Dashboard
+                </Link>
+              </li>
+              <li>
+                <Link href="/dashboard/artisan" className="hover:text-[#C59B45]">
+                  Artisan Workshop Portal
+                </Link>
+              </li>
+              <li>
+                <Link href="/dashboard/admin" className="hover:text-[#C59B45]">
+                  Admin Verification Console
+                </Link>
+              </li>
+              <li>
+                <Link href="/auth" className="hover:text-[#C59B45]">
+                  Sign In / Register
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-10 border-t border-[#FAF7EF]/15 pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#FAF7EF]/70">
+          <span>
+            © {new Date().getFullYear()} <BrandName className="text-sm text-[#FAF7EF]" /> · Hack
+            Uttar Pradesh · Team Veyronix
+          </span>
+          <span>Integrated via independent API with KalaSetu-MacroAI</span>
+        </div>
+      </div>
+    </footer>
+  );
+}

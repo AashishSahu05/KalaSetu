@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" fill="none">
+  <rect width="800" height="560" fill="#6D2824"/>
+  <rect x="44" y="44" width="712" height="472" rx="6" fill="#7D302B" stroke="#C59B45" stroke-width="3"/>
+  <rect x="76" y="76" width="648" height="408" stroke="#FAF7EF" stroke-width="1.5" stroke-opacity="0.65"/>
+  <rect x="108" y="108" width="584" height="344" fill="#163D30" fill-opacity="0.88" stroke="#C59B45" stroke-width="2"/>
+  <polygon points="400,145 520,280 400,415 280,280" fill="#C59B45" fill-opacity="0.2" stroke="#C59B45" stroke-width="2"/>
+  <polygon points="400,185 480,280 400,375 320,280" fill="#FAF7EF" fill-opacity="0.1" stroke="#FAF7EF" stroke-width="1.5"/>
+  <circle cx="400" cy="280" r="34" fill="#C59B45" fill-opacity="0.4" stroke="#FAF7EF" stroke-width="1.5"/>
+  <text x="400" y="502" text-anchor="middle" fill="#FAF7EF" fill-opacity="0.85" font-family="Georgia, serif" font-size="18" letter-spacing="3">BHADOHI · HAND-KNOTTED CARPET MEDALLION (ILLUSTRATIVE)</text>
+</svg>

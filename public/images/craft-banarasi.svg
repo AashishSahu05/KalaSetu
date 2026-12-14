@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" fill="none">
+  <rect width="800" height="560" fill="#163D30"/>
+  <rect x="24" y="24" width="752" height="512" rx="12" stroke="#C59B45" stroke-width="2" stroke-opacity="0.55"/>
+  <rect x="44" y="44" width="712" height="472" rx="8" stroke="#C59B45" stroke-width="1" stroke-dasharray="6 6" stroke-opacity="0.4"/>
+  <g stroke="#C59B45" stroke-width="1.6" stroke-opacity="0.75">
+    <polygon points="400,90 480,190 400,290 320,190"/>
+    <polygon points="400,120 455,190 400,260 345,190" fill="#C59B45" fill-opacity="0.12"/>
+    <polygon points="220,190 290,265 220,340 150,265"/>
+    <polygon points="580,190 650,265 580,340 510,265"/>
+    <polygon points="400,270 480,370 400,470 320,370"/>
+    <circle cx="400" cy="190" r="24" fill="#FAF7EF" fill-opacity="0.12"/>
+    <circle cx="400" cy="370" r="24" fill="#FAF7EF" fill-opacity="0.12"/>
+    <path d="M120 110 C180 110, 180 170, 240 170 M560 170 C620 170, 620 110, 680 110"/>
+    <path d="M120 450 C180 450, 180 390, 240 390 M560 390 C620 390, 620 450, 680 450"/>
+  </g>
+  <text x="400" y="502" text-anchor="middle" fill="#FAF7EF" fill-opacity="0.72" font-family="Georgia, serif" font-size="18" letter-spacing="3">VARANASI · BANARASI ZARI BROCADE (ILLUSTRATIVE)</text>
+</svg>

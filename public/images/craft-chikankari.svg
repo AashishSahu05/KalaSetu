@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" fill="none">
+  <rect width="800" height="560" fill="#FAF7EF"/>
+  <rect x="24" y="24" width="752" height="512" rx="12" stroke="#163D30" stroke-width="2" stroke-opacity="0.25"/>
+  <g stroke="#163D30" stroke-width="1.5" stroke-opacity="0.55">
+    <circle cx="400" cy="260" r="120" fill="#163D30" fill-opacity="0.04"/>
+    <circle cx="400" cy="260" r="82" stroke-dasharray="4 4"/>
+    <circle cx="400" cy="260" r="42"/>
+    <path d="M400 140 C422 185, 422 215, 400 260 C378 215, 378 185, 400 140Z" fill="#C59B45" fill-opacity="0.18"/>
+    <path d="M400 380 C422 335, 422 305, 400 260 C378 305, 378 335, 400 380Z" fill="#C59B45" fill-opacity="0.18"/>
+    <path d="M280 260 C325 238, 355 238, 400 260 C355 282, 325 282, 280 260Z" fill="#C59B45" fill-opacity="0.18"/>
+    <path d="M520 260 C475 238, 445 238, 400 260 C445 282, 475 282, 520 260Z" fill="#C59B45" fill-opacity="0.18"/>
+    <circle cx="210" cy="160" r="32" stroke-dasharray="3 3"/>
+    <circle cx="590" cy="160" r="32" stroke-dasharray="3 3"/>
+    <circle cx="210" cy="360" r="32" stroke-dasharray="3 3"/>
+    <circle cx="590" cy="360" r="32" stroke-dasharray="3 3"/>
+  </g>
+  <text x="400" y="502" text-anchor="middle" fill="#163D30" fill-opacity="0.78" font-family="Georgia, serif" font-size="18" letter-spacing="3">LUCKNOW · CHIKANKARI PHANDA MOTIF (ILLUSTRATIVE)</text>
+</svg>

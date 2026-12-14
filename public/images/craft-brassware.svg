@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" fill="none">
+  <rect width="800" height="560" fill="#1F2E28"/>
+  <rect x="24" y="24" width="752" height="512" rx="12" stroke="#C59B45" stroke-width="2" stroke-opacity="0.5"/>
+  <g>
+    <ellipse cx="400" cy="405" rx="130" ry="22" fill="#C59B45" fill-opacity="0.18"/>
+    <path d="M335 140 H465 L452 175 C495 215, 515 285, 480 355 C458 395, 430 402, 400 402 C370 402, 342 395, 320 355 C285 285, 305 215, 348 175 Z" fill="#C59B45" fill-opacity="0.22" stroke="#C59B45" stroke-width="2.5"/>
+    <ellipse cx="400" cy="140" rx="65" ry="12" fill="#1F2E28" stroke="#C59B45" stroke-width="2"/>
+    <path d="M326 245 Q400 272 474 245" stroke="#FAF7EF" stroke-width="1.5" stroke-opacity="0.65"/>
+    <path d="M314 295 Q400 326 486 295" stroke="#FAF7EF" stroke-width="1.5" stroke-opacity="0.65"/>
+    <path d="M332 345 Q400 370 468 345" stroke="#FAF7EF" stroke-width="1.5" stroke-opacity="0.65"/>
+  </g>
+  <text x="400" y="502" text-anchor="middle" fill="#FAF7EF" fill-opacity="0.75" font-family="Georgia, serif" font-size="18" letter-spacing="3">MORADABAD · NAKSHI BRASSWARE (ILLUSTRATIVE)</text>
+</svg>
