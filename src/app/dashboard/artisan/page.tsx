@@ -20,7 +20,17 @@ export default async function ArtisanDashboardPage() {
     where: { id: user.artisanProfile.id },
   });
 
-  const [products, customRequests, rfqs, orders, payments] = await Promise.all([
+  const [
+    products,
+    customRequests,
+    rfqs,
+    orders,
+    payments,
+    licenses,
+    pickups,
+    financingApps,
+    allocations,
+  ] = await Promise.all([
     prisma.product.findMany({
       where: { artisanId: profile.id },
       orderBy: { createdAt: "desc" },
@@ -38,6 +48,7 @@ export default async function ArtisanDashboardPage() {
       where: { artisanId: profile.id },
       include: {
         buyer: { select: { name: true, organizationName: true } },
+        craftPassport: { select: { passportCode: true } },
         milestones: { orderBy: { stepOrder: "asc" } },
       },
       orderBy: { createdAt: "desc" },
@@ -46,7 +57,29 @@ export default async function ArtisanDashboardPage() {
       where: { artisanId: profile.id },
       orderBy: { createdAt: "desc" },
     }),
+    prisma.designLicense.findMany({
+      where: { artisanId: profile.id },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.pickupRequest.findMany({
+      where: { artisanId: profile.id },
+      include: { order: { select: { orderNumber: true } } },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.financingApplication.findMany({
+      where: { applicantId: user.id },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.wholesalerAllocation.findMany({
+      where: { artisanId: profile.id },
+    }),
   ]);
+
+  const demandSignals = {
+    openCustomDemandUnits: customRequests.reduce((s, r) => s + r.quantity, 0),
+    openBulkDemandUnits: rfqs.reduce((s, r) => s + r.quantity, 0),
+    reservedAllocationUnits: allocations.reduce((s, a) => s + a.reservedCapacityUnits, 0),
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -61,6 +94,13 @@ export default async function ArtisanDashboardPage() {
             ...p,
             createdAt: p.createdAt.toISOString(),
           })),
+          licenses,
+          pickups: pickups.map((pk) => ({
+            ...pk,
+            scheduledDate: pk.scheduledDate.toISOString(),
+          })),
+          financingApps,
+          demandSignals,
         }}
       />
     </div>

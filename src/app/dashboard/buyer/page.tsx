@@ -1,7 +1,9 @@
 import React from "react";
 import { redirect } from "next/navigation";
+import { UserRole } from "@prisma/client";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getLoyaltyBenefits } from "@/lib/loyalty";
 import { BuyerDashboardClient } from "@/components/buyer-dashboard-client";
 
 export const dynamic = "force-dynamic";
@@ -11,13 +13,19 @@ export default async function BuyerDashboardPage() {
   if (!user) {
     redirect("/auth");
   }
+  if (user.role === UserRole.WHOLESALER) {
+    redirect("/dashboard/wholesaler");
+  }
 
-  const [orders, customRequests, rfqs, savedArtisans, payments, craftReports] =
+  const loyalty = getLoyaltyBenefits(user.loyaltyTier);
+
+  const [orders, customRequests, rfqs, savedArtisans, payments, disputes, craftReports] =
     await Promise.all([
       prisma.order.findMany({
         where: { buyerId: user.id },
         include: {
           artisan: { select: { id: true, slug: true, displayName: true, district: true } },
+          craftPassport: { select: { passportCode: true } },
           milestones: { orderBy: { stepOrder: "asc" } },
         },
         orderBy: { createdAt: "desc" },
@@ -65,6 +73,11 @@ export default async function BuyerDashboardPage() {
         include: { artisan: { select: { displayName: true } } },
         orderBy: { createdAt: "desc" },
       }),
+      prisma.disputeCase.findMany({
+        where: { raisedById: user.id },
+        include: { order: { select: { orderNumber: true } } },
+        orderBy: { createdAt: "desc" },
+      }),
       prisma.craftIntelligenceReport.findMany({
         where: { userId: user.id },
         take: 6,
@@ -80,7 +93,11 @@ export default async function BuyerDashboardPage() {
             name: user.name,
             email: user.email,
             organizationName: user.organizationName,
+            loyaltyTier: user.loyaltyTier,
+            loyaltyPoints: user.loyaltyPoints,
+            lifetimeSpendInr: user.lifetimeSpendInr,
           },
+          loyalty,
           orders,
           customRequests,
           rfqs,
@@ -89,6 +106,7 @@ export default async function BuyerDashboardPage() {
             ...p,
             createdAt: p.createdAt.toISOString(),
           })),
+          disputes,
           craftReports: craftReports.map((r) => ({
             ...r,
             createdAt: r.createdAt.toISOString(),

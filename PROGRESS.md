@@ -2,24 +2,17 @@
 
 ## Completed Phases
 
-- **Phase 1 — Project Foundation:**
-  - Initialized standalone Git repository at `~/Desktop/KalaSetu-UP`.
-  - Configured Next.js 15, TypeScript, Tailwind CSS v4, Prisma + PostgreSQL, `.env.example`, `.gitignore`.
-  - Created and pushed full relational schema (`prisma/schema.prisma`) to local PostgreSQL `kalasetu_up` and seeded 6 UP demonstration artisan workshops, demo buyer, and demo admin (`prisma/seed.ts`).
-
-- **Phase 2 — Premium Design System:**
-  - Implemented Heritage Green (`#163D30`), Warm Ivory (`#FAF7EF`), and Antique Gold (`#C59B45`) design tokens and editorial serif/Devanagari typography (`src/app/globals.css`, `src/components/ui/*`).
-  - Built `<BrandName />` enforcing `कला` in Devanagari + `Setu` in English.
-  - Added progressive English / हिंदी switcher (`src/lib/i18n.ts`, `src/components/language-provider.tsx`).
-
-- **Phase 3 — Main Website Routes:**
-  - Implemented `/`, `/artisans`, `/artisans/[slug]`, `/crafts`, `/products/[slug]`, `/commission`, `/business-orders`, `/rfq`, `/craft-intelligence`, `/auth`, `/dashboard/buyer`, `/dashboard/artisan`, and `/dashboard/admin`.
-
-- **Phase 4 & 5 — Persistent Marketplace Workflows & Dashboards:**
-  - Implemented Direct Purchase, Custom Commission (with local reference image upload), Bulk RFQ, Artisan Quotation builder, Quotation Acceptance (auto-creating Order + 5 Production Milestones), Milestone progress updates, Quality Inspection sign-off, Sandbox Material Advance & Final Settlement ledger tracking, Saved Artisans, and Admin Verification Console.
-
-- **Phase 6 — Existing AI Microservice Integration:**
-  - Implemented server-side proxy (`src/lib/ai-client.ts`, `/api/ai/health`, `/api/ai/analyze`) preserving Automatic AI, Manual Analysis, Adaption multimodal reasoning, visual evidence, image quality feedback, experimental safeguards, geographical disclaimers, and graceful offline fallback.
-
-- **Phase 7 — Future Intelligence Extension Registry:**
-  - Documented 8 modular `PLANNED_EXTENSION` hooks in `src/lib/future-modules/index.ts`.
+- **Audit & Documentation:** Audited `bfd5e10`, updated `PRD.md`, `ARCHITECTURE.md`, `PROGRESS.md`, `HANDOVER.md`, and `IMAGE_ATTRIBUTIONS.md`.
+- **Phase 1 — Complete Photographic UI Redesign & Shopping Flows:**
+  - Sourced 12 CC-licensed / Public Domain UP craft photographs locally (`public/images/crafts/`) with Next.js `<Image>` delivery and attribution metadata.
+  - Built immersive photographic homepage hero, craft category showcase, curated collections, product galleries, persistent Wishlist (`/wishlist`), persistent multi-item Cart (`/cart`), and guided 3-step Custom Commission (`/commission`) and Bulk RFQ (`/rfq`) wizards.
+- **Phase 2 — Three-Sided Ecosystem & Wholesaler Procurement:**
+  - Added `WHOLESALER` role (`wholesaler.demo@kalasetu.local`), Intelligent Matching & Capacity Comparison, Multi-Artisan Allocation & Reserved Capacity, Corporate Sourcing Contracts, and B2C resale listing with mandatory artisan attribution (`/dashboard/wholesaler`).
+- **Phase 3 — Collective Buying & Positive Retention:**
+  - Implemented Collective Buying Pools (`/collective-buying`), Silver/Gold/Platinum loyalty tiers with volume fee reductions (`src/lib/loyalty.ts`), repeat ordering, downloadable sourcing records (`/api/invoices/[orderId]`), and dispute/replacement assistance (`/api/disputes`).
+- **Phase 4 — Trust Infrastructure & Fair Pricing:**
+  - Implemented Fair Price Floor Calculator (`/fair-pricing`), QR Digital Craft Passport (`/craft-passport`) with regional GI disclosures distinct from official certification, and updated Craft Intelligence proxy to `KALASETU_AI_API_URL=http://127.0.0.1:8008`.
+- **Phase 5 — Financial Sandbox & Logistics:**
+  - Implemented sandbox financing workflows (raw material assistance, early payment eligibility, wholesaler BNPL demo) and doorstep pickup/packaging scheduling (`/api/logistics/pickups`).
+- **Phase 6 — Advanced Artisan Capabilities:**
+  - Added Hindi/English voice-assisted product listing, inventory management, DB-backed demand signals, AI Khaka motif brief planner, and commercial design licensing with separate royalty tracking (`/api/licensing`).

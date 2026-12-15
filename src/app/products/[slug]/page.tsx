@@ -1,11 +1,12 @@
 import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Hammer, MapPin } from "lucide-react";
+import { ArrowLeft, Hammer, MapPin, QrCode, Store } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { formatInr } from "@/lib/utils";
 import { VerificationBadge } from "@/components/artisan-card";
+import { ProductGallery } from "@/components/product-gallery";
 import { ProductPurchaseBox } from "@/components/product-purchase-box";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,12 +25,27 @@ export default async function ProductDetailPage({
     where: { slug },
     include: {
       artisan: true,
+      craftPassports: { take: 1, orderBy: { createdAt: "desc" } },
     },
   });
 
   if (!product) {
     notFound();
   }
+
+  const wishlistEntry = user
+    ? await prisma.wishlistItem.findUnique({
+        where: {
+          userId_productId: {
+            userId: user.id,
+            productId: product.id,
+          },
+        },
+      })
+    : null;
+
+  const gallery = [product.imageUrl, ...product.galleryUrls];
+  const passport = product.craftPassports[0];
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
@@ -44,22 +60,19 @@ export default async function ProductDetailPage({
       </div>
 
       <div className="grid gap-10 lg:grid-cols-12">
-        <div className="lg:col-span-6 space-y-3">
-          <div className="overflow-hidden rounded-2xl border border-[#DFD5BE] bg-[#163D30]">
-            <img
-              src={product.imageUrl}
-              alt={product.title}
-              className="w-full object-cover aspect-[4/3]"
-            />
-          </div>
-          <p className="text-xs text-[#52615B]">
-            {product.isDemo
-              ? "Illustrative craft visual · Sample demonstration catalogue entry."
-              : "Workshop craft photograph."}
-          </p>
+        <div className="lg:col-span-6">
+          <ProductGallery
+            images={gallery}
+            title={product.title}
+            caption={
+              product.isDemo
+                ? "CC-licensed craft photograph (illustrative sample demonstration catalogue listing)."
+                : "Workshop craft gallery."
+            }
+          />
         </div>
 
-        <div className="lg:col-span-6 space-y-6">
+        <div className="lg:col-span-6 space-y-5">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <VerificationBadge
@@ -69,6 +82,7 @@ export default async function ProductDetailPage({
               <Badge variant="heritage">
                 {product.stockStatus === "READY_TO_SHIP" ? "Ready to Ship" : "Made to Order"}
               </Badge>
+              <Badge variant="outline">{product.inventoryCount} in workshop stock</Badge>
             </div>
             <h1 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#163D30]">
               {product.title}
@@ -81,6 +95,13 @@ export default async function ProductDetailPage({
               </Link>
             </p>
           </div>
+
+          {product.isWholesaleResale && product.attributionNote && (
+            <div className="rounded-lg border border-[#C59B45]/50 bg-[#F1EAD8] p-3.5 text-xs text-[#6D4F12] flex items-start gap-2">
+              <Store className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{product.attributionNote}</span>
+            </div>
+          )}
 
           <div className="flex items-baseline gap-3">
             <span className="font-editorial text-3xl font-bold text-[#163D30]">
@@ -102,6 +123,7 @@ export default async function ProductDetailPage({
                 {m}
               </Badge>
             ))}
+            {product.giClusterTag && <Badge variant="gold">{product.giClusterTag}</Badge>}
           </div>
 
           <ProductPurchaseBox
@@ -109,7 +131,25 @@ export default async function ProductDetailPage({
             priceInr={product.priceInr}
             moq={product.moq}
             isAuthenticated={Boolean(user)}
+            initiallyWishlisted={Boolean(wishlistEntry)}
           />
+
+          {passport && (
+            <div className="rounded-xl border border-[#163D30]/25 bg-[#FFFDF8] p-4 flex items-center justify-between gap-4">
+              <div className="text-xs space-y-0.5">
+                <p className="font-semibold text-[#163D30] flex items-center gap-1.5">
+                  <QrCode className="h-4 w-4 text-[#C59B45]" />
+                  Digital Craft Passport: {passport.passportCode}
+                </p>
+                <p className="text-[#52615B]">
+                  View raw material provenance &amp; regional GI status notes.
+                </p>
+              </div>
+              <Button variant="outline" size="sm" asChild>
+                <Link href={`/craft-passport?code=${passport.passportCode}`}>Verify</Link>
+              </Button>
+            </div>
+          )}
 
           {product.customizable && (
             <div className="rounded-xl border border-[#C59B45]/45 bg-[#FFFDF8] p-4 flex items-center justify-between gap-4">

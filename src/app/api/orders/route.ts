@@ -48,7 +48,7 @@ const directOrderSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const auth = await requireAuth([UserRole.BUYER, UserRole.ADMIN]);
+  const auth = await requireAuth([UserRole.BUYER, UserRole.WHOLESALER, UserRole.ADMIN]);
   if (!auth.user) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }

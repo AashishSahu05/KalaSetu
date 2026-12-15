@@ -12,14 +12,34 @@ import {
   Building2,
   CreditCard,
   Sparkles,
+  Crown,
+  Download,
+  QrCode,
+  AlertTriangle,
+  Star,
 } from "lucide-react";
 import { formatInr } from "@/lib/utils";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 
 export interface BuyerDashboardData {
-  user: { name: string; email: string; organizationName: string | null };
+  user: {
+    name: string;
+    email: string;
+    organizationName: string | null;
+    loyaltyTier: string;
+    loyaltyPoints: number;
+    lifetimeSpendInr: number;
+  };
+  loyalty: {
+    label: string;
+    platformFeePercent: number;
+    feeDiscountNote: string;
+    perks: string[];
+    nextTierHint: string;
+  };
   orders: Array<{
     id: string;
     orderNumber: string;
@@ -34,6 +54,7 @@ export interface BuyerDashboardData {
     status: string;
     qualityInspectionStatus: string;
     artisan: { id: string; slug: string; displayName: string; district: string };
+    craftPassport: { passportCode: string } | null;
     milestones: Array<{
       id: string;
       stepOrder: number;
@@ -105,6 +126,14 @@ export interface BuyerDashboardData {
     createdAt: string;
     artisan: { displayName: string };
   }>;
+  disputes: Array<{
+    id: string;
+    caseNumber: string;
+    reason: string;
+    status: string;
+    adminResolutionNote: string | null;
+    order: { orderNumber: string };
+  }>;
   craftReports: Array<{
     id: string;
     mode: string;
@@ -119,6 +148,7 @@ export function BuyerDashboardClient({ data }: { data: BuyerDashboardData }) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [reviewText, setReviewText] = useState<Record<string, string>>({});
 
   async function acceptQuotation(quotationId: string) {
     setBusyId(quotationId);
@@ -193,12 +223,59 @@ export function BuyerDashboardClient({ data }: { data: BuyerDashboardData }) {
     }
   }
 
+  async function submitDispute(orderId: string) {
+    setBusyId(`${orderId}-dispute`);
+    try {
+      const res = await fetch("/api/disputes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId,
+          reason: "Quality / transit replacement assistance requested",
+          requestedResolution: "Replacement or workshop rectification",
+        }),
+      });
+      if (res.ok) {
+        setMessage("Replacement & dispute assistance case opened.");
+        router.refresh();
+      }
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function submitVerifiedReview(orderId: string, artisanId: string) {
+    const comment = (reviewText[orderId] || "").trim();
+    if (comment.length < 5) {
+      setMessage("Please enter at least 5 characters for your verified review.");
+      return;
+    }
+    setBusyId(`${orderId}-review`);
+    try {
+      const res = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ artisanId, rating: 5, comment }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setMessage(json.error || "Could not post review.");
+        return;
+      }
+      setMessage("Verified buyer review published on artisan workshop profile.");
+      setReviewText((prev) => ({ ...prev, [orderId]: "" }));
+      router.refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DFD5BE] pb-6">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#6D4F12]">
-            Buyer Procurement Workspace
+            Collector &amp; Customer Workspace
           </p>
           <h1 className="font-editorial text-4xl font-semibold text-[#163D30]">
             Welcome, {data.user.name}
@@ -214,10 +291,36 @@ export function BuyerDashboardClient({ data }: { data: BuyerDashboardData }) {
             <Link href="/commission">New Custom Commission</Link>
           </Button>
           <Button size="sm" asChild>
-            <Link href="/rfq">New Bulk RFQ</Link>
+            <Link href="/collective-buying">Join Collective Pool</Link>
           </Button>
         </div>
       </div>
+
+      {/* Loyalty Tier Retention Card */}
+      <Card className="border-[#C59B45]/55 bg-[#163D30] text-[#FAF7EF]">
+        <CardContent className="p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="gold">
+                <Crown className="h-3.5 w-3.5" />
+                {data.loyalty.label}
+              </Badge>
+              <span className="text-xs text-[#E6D5AD]">
+                {data.user.loyaltyPoints} Repeat Patronage Points ·{" "}
+                {formatInr(data.user.lifetimeSpendInr)} Lifetime Spend
+              </span>
+            </div>
+            <p className="text-sm font-medium text-[#FAF7EF]">
+              {data.loyalty.feeDiscountNote} — {data.loyalty.nextTierHint}
+            </p>
+          </div>
+          <div className="text-xs text-[#FAF7EF]/85 space-y-1">
+            {data.loyalty.perks.slice(0, 2).map((perk) => (
+              <p key={perk}>• {perk}</p>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="rounded-lg border border-amber-700/25 bg-amber-50 p-3.5 text-xs text-amber-950 flex items-center gap-2">
         <ShieldAlert className="h-4 w-4 shrink-0" />
@@ -235,12 +338,12 @@ export function BuyerDashboardClient({ data }: { data: BuyerDashboardData }) {
       <section className="space-y-4">
         <h2 className="font-editorial text-2xl font-semibold text-[#163D30] flex items-center gap-2">
           <Package className="h-5 w-5 text-[#C59B45]" />
-          Active &amp; Past Orders ({data.orders.length})
+          Orders, Sourcing Records &amp; Milestones ({data.orders.length})
         </h2>
 
         {data.orders.length === 0 ? (
           <Card className="p-6 text-sm text-[#52615B]">
-            No orders yet. Accept an artisan quotation below or purchase a craft piece from{" "}
+            No orders yet. Accept an artisan quotation below or explore{" "}
             <Link href="/crafts" className="underline text-[#163D30]">
               Explore Crafts
             </Link>
@@ -288,7 +391,7 @@ export function BuyerDashboardClient({ data }: { data: BuyerDashboardData }) {
                     </div>
                   </div>
 
-                  {/* Sandbox Payment & Quality Actions */}
+                  {/* Actions */}
                   <div className="flex flex-wrap gap-2 pt-1">
                     {order.advanceStatus === "PENDING" && order.materialAdvanceInr > 0 && (
                       <Button
@@ -335,7 +438,55 @@ export function BuyerDashboardClient({ data }: { data: BuyerDashboardData }) {
                           Record Sandbox Final Settlement ({formatInr(order.balanceAmountInr)})
                         </Button>
                       )}
+
+                    <Button size="sm" variant="outline" asChild>
+                      <a href={`/api/invoices/${order.id}`} target="_blank" rel="noreferrer">
+                        <Download className="h-3.5 w-3.5" />
+                        Download Sourcing Record
+                      </a>
+                    </Button>
+
+                    {order.craftPassport && (
+                      <Button size="sm" variant="outline" asChild>
+                        <Link href={`/craft-passport?code=${order.craftPassport.passportCode}`}>
+                          <QrCode className="h-3.5 w-3.5" />
+                          Craft Passport
+                        </Link>
+                      </Button>
+                    )}
+
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={busyId === `${order.id}-dispute`}
+                      onClick={() => submitDispute(order.id)}
+                    >
+                      <AlertTriangle className="h-3.5 w-3.5" />
+                      Replacement / Dispute
+                    </Button>
                   </div>
+
+                  {/* Verified Review Box for Delivered Orders */}
+                  {order.status === "DELIVERED" && (
+                    <div className="rounded-lg border border-[#DFD5BE] bg-[#FAF7EF] p-3 flex flex-col sm:flex-row gap-2 items-center">
+                      <Input
+                        value={reviewText[order.id] || ""}
+                        onChange={(e) =>
+                          setReviewText((prev) => ({ ...prev, [order.id]: e.target.value }))
+                        }
+                        placeholder="Share verified craft feedback for this delivered order..."
+                        className="flex-1"
+                      />
+                      <Button
+                        size="sm"
+                        disabled={busyId === `${order.id}-review`}
+                        onClick={() => submitVerifiedReview(order.id, order.artisan.id)}
+                      >
+                        <Star className="h-3.5 w-3.5" />
+                        Post Verified Review
+                      </Button>
+                    </div>
+                  )}
 
                   {/* Production Milestones */}
                   <div className="grid gap-2 sm:grid-cols-5 pt-2">
@@ -433,7 +584,7 @@ export function BuyerDashboardClient({ data }: { data: BuyerDashboardData }) {
           <CardHeader>
             <CardTitle className="text-2xl flex items-center gap-2">
               <Building2 className="h-5 w-5 text-[#C59B45]" />
-              Business Bulk RFQs ({data.rfqs.length})
+              Bulk RFQs &amp; Replacement Cases ({data.rfqs.length})
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -480,6 +631,31 @@ export function BuyerDashboardClient({ data }: { data: BuyerDashboardData }) {
                 ))}
               </div>
             ))}
+
+            {data.disputes.length > 0 && (
+              <div className="pt-2 space-y-2">
+                <p className="text-xs font-semibold text-[#163D30]">
+                  Replacement &amp; Dispute Assistance Cases
+                </p>
+                {data.disputes.map((d) => (
+                  <div
+                    key={d.id}
+                    className="rounded border border-[#DFD5BE] bg-[#FFFDF8] p-3 text-xs space-y-1"
+                  >
+                    <div className="flex justify-between font-semibold text-[#163D30]">
+                      <span>
+                        {d.caseNumber} ({d.order.orderNumber})
+                      </span>
+                      <Badge variant="outline">{d.status}</Badge>
+                    </div>
+                    <p className="text-[#52615B]">{d.reason}</p>
+                    {d.adminResolutionNote && (
+                      <p className="text-emerald-800">Resolution: {d.adminResolutionNote}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       </section>

@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { MapPin, Clock, PackageCheck, Sparkles, ShieldCheck, FlaskConical } from "lucide-react";
 import { Badge } from "./ui/badge";
@@ -39,7 +40,7 @@ export function VerificationBadge({
     return (
       <Badge variant="verified">
         <ShieldCheck className="h-3 w-3" />
-        Field Verified Artisan
+        Field Verified Workshop
       </Badge>
     );
   }
@@ -54,51 +55,59 @@ export function VerificationBadge({
   return (
     <Badge variant="demo">
       <FlaskConical className="h-3 w-3" />
-      Sample Demonstration Profile
+      Sample Workshop Profile
     </Badge>
   );
 }
 
 export function ArtisanCard({ artisan }: { artisan: ArtisanCardData }) {
   return (
-    <Card className="group overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(22,61,48,0.09)] flex flex-col">
-      <div className="relative h-48 overflow-hidden bg-[#163D30]">
-        <img
+    <Card className="group overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(22,61,48,0.12)] flex flex-col border-[#DFD5BE]">
+      <div className="relative h-56 overflow-hidden bg-[#163D30]">
+        <Image
           src={artisan.coverImageUrl}
-          alt={`${artisan.craftSpecialization} illustrative motif`}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          alt={`Illustrative ${artisan.craftSpecialization} photograph`}
+          fill
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          className="object-cover transition-transform duration-700 group-hover:scale-105"
         />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0F2B22]/85 via-[#0F2B22]/20 to-transparent" />
         <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
           <VerificationBadge status={artisan.verificationStatus} isDemo={artisan.isDemo} />
         </div>
-        <div className="absolute bottom-3 right-3 rounded-md bg-[#163D30]/90 px-2.5 py-1 text-[11px] font-medium text-[#FAF7EF] backdrop-blur-sm border border-[#C59B45]/40">
-          {artisan.experienceYears} yrs craft lineage
+        <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2 text-[#FAF7EF]">
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-[#E6D5AD] font-medium">
+              {artisan.district}, Uttar Pradesh
+            </p>
+            <h3 className="font-editorial text-2xl font-semibold leading-tight text-[#FAF7EF]">
+              {artisan.displayName}
+            </h3>
+          </div>
+          <span className="shrink-0 rounded-md bg-[#163D30]/90 px-2.5 py-1 text-[11px] font-medium text-[#E6D5AD] border border-[#C59B45]/45">
+            {artisan.experienceYears} yrs
+          </span>
         </div>
       </div>
 
       <div className="p-5 flex-1 flex flex-col gap-4">
-        <div className="flex items-start gap-3">
-          <img
-            src={artisan.avatarUrl}
-            alt={artisan.displayName}
-            className="h-12 w-12 rounded-full border-2 border-[#C59B45]/70 object-cover shrink-0 bg-[#163D30]"
-          />
-          <div className="min-w-0">
-            <h3 className="font-editorial text-xl font-semibold text-[#163D30] leading-snug truncate">
-              {artisan.displayName}
-            </h3>
-            <p className="text-xs font-medium text-[#6D4F12] flex items-center gap-1 mt-0.5">
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#C59B45]" />
-              {artisan.district} · {artisan.craftSpecialization}
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#6D4F12]">
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin className="h-3.5 w-3.5 text-[#C59B45]" />
+            {artisan.craftSpecialization}
+          </span>
+          {artisan._count && (
+            <span className="text-[#52615B]">
+              {artisan._count.products} piece{artisan._count.products === 1 ? "" : "s"}
+            </span>
+          )}
         </div>
 
-        <p className="text-sm text-[#52615B] line-clamp-3">{artisan.bio}</p>
+        <p className="text-sm text-[#52615B] line-clamp-3 leading-relaxed">{artisan.bio}</p>
 
         <div className="grid grid-cols-3 gap-2 rounded-lg border border-[#DFD5BE] bg-[#FAF7EF] p-3 text-center">
           <div>
-            <p className="text-[11px] text-[#52615B]">MOQ</p>
+            <p className="text-[11px] text-[#52615B]">Min Order</p>
             <p className="text-sm font-semibold text-[#163D30]">{artisan.minOrderQuantity} units</p>
           </div>
           <div className="border-x border-[#DFD5BE]">
@@ -117,20 +126,20 @@ export function ArtisanCard({ artisan }: { artisan: ArtisanCardData }) {
           {artisan.acceptsCustomOrders && (
             <Badge variant="heritage">
               <Sparkles className="h-3 w-3 text-[#C59B45]" />
-              Custom Commissions
+              Custom Craft
             </Badge>
           )}
           {artisan.acceptsBulkOrders && (
             <Badge variant="outline">
               <PackageCheck className="h-3 w-3 text-[#163D30]" />
-              B2B Bulk Ready
+              Wholesale Ready
             </Badge>
           )}
         </div>
 
         <div className="mt-auto pt-2 flex items-center gap-2">
           <Button className="flex-1" size="sm" asChild>
-            <Link href={`/artisans/${artisan.slug}`}>View Workshop</Link>
+            <Link href={`/artisans/${artisan.slug}`}>Explore Workshop</Link>
           </Button>
           <Button variant="outline" size="sm" asChild>
             <Link href={`/commission?artisan=${artisan.slug}`}>Commission</Link>

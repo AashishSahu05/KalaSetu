@@ -16,30 +16,41 @@ export default async function AdminDashboardPage() {
     redirect("/dashboard/buyer");
   }
 
-  const [artisans, orders, customRequests, rfqs, aiReports] = await Promise.all([
-    prisma.artisanProfile.findMany({
-      select: {
-        id: true,
-        slug: true,
-        displayName: true,
-        district: true,
-        craftSpecialization: true,
-        verificationStatus: true,
-        isDemo: true,
-      },
-      orderBy: { createdAt: "desc" },
-    }),
-    prisma.order.count(),
-    prisma.customRequest.count(),
-    prisma.bulkRfq.count(),
-    prisma.craftIntelligenceReport.count(),
-  ]);
+  const [artisans, disputes, orders, customRequests, rfqs, aiReports, passports, contracts] =
+    await Promise.all([
+      prisma.artisanProfile.findMany({
+        select: {
+          id: true,
+          slug: true,
+          displayName: true,
+          district: true,
+          craftSpecialization: true,
+          verificationStatus: true,
+          isDemo: true,
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.disputeCase.findMany({
+        include: {
+          order: { select: { orderNumber: true } },
+          raisedBy: { select: { name: true, role: true } },
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.order.count(),
+      prisma.customRequest.count(),
+      prisma.bulkRfq.count(),
+      prisma.craftIntelligenceReport.count(),
+      prisma.digitalCraftPassport.count(),
+      prisma.sourcingContract.count(),
+    ]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <AdminDashboardClient
         artisans={artisans}
-        counts={{ orders, customRequests, rfqs, aiReports }}
+        disputes={disputes}
+        counts={{ orders, customRequests, rfqs, aiReports, passports, contracts }}
       />
     </div>
   );

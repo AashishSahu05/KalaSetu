@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -11,6 +12,9 @@ import {
   Hammer,
   Building2,
   MessageSquareQuote,
+  Phone,
+  Mail,
+  ShieldCheck,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
@@ -69,16 +73,20 @@ export default async function ArtisanProfilePage({
 
       {/* Workshop Hero Card */}
       <div className="rounded-2xl border border-[#DFD5BE] bg-[#FFFDF8] overflow-hidden shadow-sm">
-        <div className="relative h-56 sm:h-72 bg-[#163D30]">
-          <img
+        <div className="relative h-64 sm:h-80 bg-[#163D30]">
+          <Image
             src={artisan.coverImageUrl}
-            alt={artisan.craftSpecialization}
-            className="h-full w-full object-cover"
+            alt={`Illustrative ${artisan.craftSpecialization} workshop photograph`}
+            fill
+            priority
+            sizes="(max-width: 1280px) 100vw, 1280px"
+            className="object-cover"
           />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0F2B22]/85 via-transparent to-transparent" />
           <div className="absolute top-4 left-4 flex flex-wrap gap-2">
             <VerificationBadge status={artisan.verificationStatus} isDemo={artisan.isDemo} />
             {artisan.isDemo && (
-              <Badge variant="dark">Illustrative Imagery · Seeded Demo Data</Badge>
+              <Badge variant="dark">Illustrative Craft Photo · Sample Profile</Badge>
             )}
           </div>
         </div>
@@ -86,11 +94,9 @@ export default async function ArtisanProfilePage({
         <div className="p-6 sm:p-8 space-y-6">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="flex items-start gap-4">
-              <img
-                src={artisan.avatarUrl}
-                alt={artisan.displayName}
-                className="h-20 w-20 rounded-full border-2 border-[#C59B45] object-cover shrink-0 bg-[#163D30]"
-              />
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-[#C59B45] bg-[#163D30] font-editorial text-2xl font-bold text-[#C59B45]">
+                {artisan.displayName.charAt(0)}
+              </div>
               <div className="space-y-1">
                 <h1 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#163D30]">
                   {artisan.displayName}
@@ -150,11 +156,54 @@ export default async function ArtisanProfilePage({
               </p>
             </div>
             <div>
-              <p className="text-xs text-[#52615B]">Order Modes</p>
-              <p className="text-sm font-semibold text-[#163D30] mt-1">
-                {artisan.acceptsCustomOrders ? "Custom" : "Standard"}
-                {artisan.acceptsBulkOrders ? " + B2B Bulk" : ""}
+              <p className="text-xs text-[#52615B]">Fair Price Floor Benchmark</p>
+              <p className="text-lg font-semibold text-[#163D30]">
+                {artisan.fairPriceFloorMinInr
+                  ? `${formatInr(artisan.fairPriceFloorMinInr)}+`
+                  : "Custom Quote"}
               </p>
+            </div>
+          </div>
+
+          {/* GI Status & Consent-Based Business Contact */}
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="rounded-xl border border-[#DFD5BE] bg-[#FAF7EF] p-4 text-xs space-y-1">
+              <p className="font-semibold text-[#163D30] flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 text-[#C59B45]" />
+                Regional GI Status ({artisan.giStatus.replace(/_/g, " ")})
+              </p>
+              <p className="text-[#52615B]">
+                {artisan.giNote ||
+                  "Regional craft cluster context only—distinct from official GI Registry certification."}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#DFD5BE] bg-[#FAF7EF] p-4 text-xs space-y-1">
+              <p className="font-semibold text-[#163D30]">
+                Direct Workshop Contact (Consent-Based)
+              </p>
+              {artisan.contactConsentGiven &&
+              (artisan.businessContactEmail || artisan.businessContactPhone) ? (
+                <div className="flex flex-wrap gap-4 text-[#1A2420] pt-1">
+                  {artisan.businessContactEmail && (
+                    <span className="inline-flex items-center gap-1">
+                      <Mail className="h-3.5 w-3.5 text-[#C59B45]" />
+                      {artisan.businessContactEmail}
+                    </span>
+                  )}
+                  {artisan.businessContactPhone && (
+                    <span className="inline-flex items-center gap-1">
+                      <Phone className="h-3.5 w-3.5 text-[#C59B45]" />
+                      {artisan.businessContactPhone}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <p className="text-[#52615B]">
+                  Workshop handles initial inquiries through कलाSetu Commissions &amp; RFQs until
+                  direct contact consent is enabled in the Artisan Portal.
+                </p>
+              )}
             </div>
           </div>
 
@@ -214,11 +263,13 @@ export default async function ArtisanProfilePage({
         <div className="grid gap-6 md:grid-cols-2">
           {artisan.portfolioItems.map((item) => (
             <Card key={item.id} className="overflow-hidden">
-              <div className="h-48 bg-[#163D30]">
-                <img
+              <div className="relative h-56 bg-[#163D30]">
+                <Image
                   src={item.imageUrl}
                   alt={item.title}
-                  className="h-full w-full object-cover"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                  className="object-cover"
                 />
               </div>
               <CardHeader>
@@ -236,7 +287,7 @@ export default async function ArtisanProfilePage({
         </div>
       </section>
 
-      {/* Available Craft Listings (associated with this artisan) */}
+      {/* Available Craft Listings */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-editorial text-3xl font-semibold text-[#163D30]">
@@ -251,11 +302,13 @@ export default async function ArtisanProfilePage({
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {artisan.products.map((product) => (
             <Card key={product.id} className="overflow-hidden flex flex-col">
-              <div className="h-44 bg-[#163D30]">
-                <img
+              <div className="relative h-48 bg-[#163D30]">
+                <Image
                   src={product.imageUrl}
                   alt={product.title}
-                  className="h-full w-full object-cover"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 33vw"
+                  className="object-cover"
                 />
               </div>
               <CardContent className="p-5 flex-1 flex flex-col gap-3">
@@ -286,7 +339,7 @@ export default async function ArtisanProfilePage({
         </div>
       </section>
 
-      {/* Genuine Reviews Section (never fabricated) */}
+      {/* Genuine Reviews Section */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-editorial text-3xl font-semibold text-[#163D30]">
@@ -301,9 +354,8 @@ export default async function ArtisanProfilePage({
         {artisan.reviews.length === 0 ? (
           <Card className="p-6 bg-[#FFFDF8]">
             <p className="text-sm text-[#52615B]">
-              No verified buyer reviews recorded yet. To preserve marketplace integrity,{" "}
-              <span className="font-medium text-[#163D30]">कलाSetu</span> never seeds fabricated
-              reviews—feedback is published only after a real completed delivery.
+              No verified buyer reviews recorded yet. Reviews appear here only after a real order
+              from this workshop is completed and delivered.
             </p>
           </Card>
         ) : (

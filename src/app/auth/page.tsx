@@ -13,11 +13,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 export default function AuthPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "register">("login");
-  const [role, setRole] = useState<"BUYER" | "ARTISAN">("BUYER");
+  const [role, setRole] = useState<"BUYER" | "WHOLESALER" | "ARTISAN">("BUYER");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [organizationName, setOrganizationName] = useState("");
+  const [businessLicenseOrGst, setBusinessLicenseOrGst] = useState("");
   const [craftSpecialization, setCraftSpecialization] = useState(UP_CRAFT_CLUSTERS[0].name);
   const [district, setDistrict] = useState(UP_DISTRICTS[0]);
   const [experienceYears, setExperienceYears] = useState(8);
@@ -35,7 +36,7 @@ export default function AuthPage() {
         body: JSON.stringify({ email: loginEmail, password: loginPass }),
       });
       const data = (await res.json()) as {
-        user?: { role: "BUYER" | "ARTISAN" | "ADMIN" };
+        user?: { role: "BUYER" | "WHOLESALER" | "ARTISAN" | "ADMIN" };
         error?: string;
       };
       if (!res.ok || !data.user) {
@@ -45,9 +46,11 @@ export default function AuthPage() {
       const target =
         data.user.role === "ARTISAN"
           ? "/dashboard/artisan"
-          : data.user.role === "ADMIN"
-            ? "/dashboard/admin"
-            : "/dashboard/buyer";
+          : data.user.role === "WHOLESALER"
+            ? "/dashboard/wholesaler"
+            : data.user.role === "ADMIN"
+              ? "/dashboard/admin"
+              : "/dashboard/buyer";
       router.push(target);
       router.refresh();
     } catch {
@@ -76,6 +79,7 @@ export default function AuthPage() {
           password,
           role,
           organizationName: organizationName || undefined,
+          businessLicenseOrGst: role === "WHOLESALER" ? businessLicenseOrGst || undefined : undefined,
           craftSpecialization: role === "ARTISAN" ? craftSpecialization : undefined,
           district: role === "ARTISAN" ? district : undefined,
           experienceYears: role === "ARTISAN" ? experienceYears : undefined,
@@ -83,16 +87,20 @@ export default function AuthPage() {
         }),
       });
       const data = (await res.json()) as {
-        user?: { role: "BUYER" | "ARTISAN" };
+        user?: { role: "BUYER" | "WHOLESALER" | "ARTISAN" };
         error?: string;
       };
       if (!res.ok || !data.user) {
         setError(data.error || "Registration failed.");
         return;
       }
-      router.push(
-        data.user.role === "ARTISAN" ? "/dashboard/artisan" : "/dashboard/buyer"
-      );
+      const target =
+        data.user.role === "ARTISAN"
+          ? "/dashboard/artisan"
+          : data.user.role === "WHOLESALER"
+            ? "/dashboard/wholesaler"
+            : "/dashboard/buyer";
+      router.push(target);
       router.refresh();
     } catch {
       setError("Network error during registration.");
@@ -140,33 +148,47 @@ export default function AuthPage() {
                 <>
                   <div>
                     <label className="text-xs font-semibold text-[#163D30]">Account Role</label>
-                    <div className="mt-1.5 grid grid-cols-2 gap-3">
+                    <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <button
                         type="button"
                         onClick={() => setRole("BUYER")}
-                        className={`rounded-lg border p-3 text-left text-sm cursor-pointer ${
+                        className={`rounded-lg border p-3 text-left text-xs cursor-pointer ${
                           role === "BUYER"
                             ? "border-[#163D30] bg-[#163D30]/5 font-semibold text-[#163D30]"
                             : "border-[#DFD5BE] text-[#52615B]"
                         }`}
                       >
-                        Buyer / B2B Procurer
-                        <span className="block text-xs font-normal text-[#52615B]">
-                          Commission crafts &amp; issue RFQs
+                        Individual Customer
+                        <span className="block text-[11px] font-normal text-[#52615B] mt-0.5">
+                          Shop, wishlist &amp; commission
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRole("WHOLESALER")}
+                        className={`rounded-lg border p-3 text-left text-xs cursor-pointer ${
+                          role === "WHOLESALER"
+                            ? "border-[#163D30] bg-[#163D30]/5 font-semibold text-[#163D30]"
+                            : "border-[#DFD5BE] text-[#52615B]"
+                        }`}
+                      >
+                        Wholesaler / Business
+                        <span className="block text-[11px] font-normal text-[#52615B] mt-0.5">
+                          Bulk RFQs, contracts &amp; B2C resale
                         </span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setRole("ARTISAN")}
-                        className={`rounded-lg border p-3 text-left text-sm cursor-pointer ${
+                        className={`rounded-lg border p-3 text-left text-xs cursor-pointer ${
                           role === "ARTISAN"
                             ? "border-[#163D30] bg-[#163D30]/5 font-semibold text-[#163D30]"
                             : "border-[#DFD5BE] text-[#52615B]"
                         }`}
                       >
                         Artisan Workshop
-                        <span className="block text-xs font-normal text-[#52615B]">
-                          Quote orders &amp; manage capacity
+                        <span className="block text-[11px] font-normal text-[#52615B] mt-0.5">
+                          Direct demand &amp; independence
                         </span>
                       </button>
                     </div>
@@ -187,21 +209,36 @@ export default function AuthPage() {
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-[#163D30]">
-                        Organization (Optional)
+                        Organization / Brand {role === "WHOLESALER" ? "(Required)" : "(Optional)"}
                       </label>
                       <Input
                         value={organizationName}
                         onChange={(e) => setOrganizationName(e.target.value)}
                         placeholder="Studio, Hotel, or Retail Brand"
                         className="mt-1"
+                        required={role === "WHOLESALER"}
                       />
                     </div>
                   </div>
 
+                  {role === "WHOLESALER" && (
+                    <div>
+                      <label className="text-xs font-semibold text-[#163D30]">
+                        GST / Business Registration (Optional)
+                      </label>
+                      <Input
+                        value={businessLicenseOrGst}
+                        onChange={(e) => setBusinessLicenseOrGst(e.target.value)}
+                        placeholder="e.g. 09XXXXX1234X1Z5"
+                        className="mt-1"
+                      />
+                    </div>
+                  )}
+
                   {role === "ARTISAN" && (
                     <div className="space-y-3 rounded-lg border border-[#DFD5BE] bg-[#FAF7EF] p-4">
                       <p className="text-xs font-semibold text-[#6D4F12]">
-                        Workshop Onboarding Details (Verification Pending until admin review)
+                        Workshop Onboarding Details (Verification Pending until review)
                       </p>
                       <div className="grid gap-3 sm:grid-cols-3">
                         <div className="sm:col-span-2">
@@ -248,7 +285,7 @@ export default function AuthPage() {
                         <Textarea
                           value={bio}
                           onChange={(e) => setBio(e.target.value)}
-                          placeholder="Describe your craft techniques, looms/tools, and custom work..."
+                          placeholder="Describe your craft techniques, looms/tools, and custom capabilities..."
                           className="mt-1 min-h-[70px]"
                         />
                       </div>
@@ -307,19 +344,18 @@ export default function AuthPage() {
           <CardHeader>
             <CardTitle className="text-xl flex items-center gap-2">
               <FlaskConical className="h-5 w-5 text-[#C59B45]" />
-              Local Demo Accounts
+              Four-Role Demo Accounts
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-xs text-[#52615B]">
             <p>
-              Use these seeded local demonstration accounts to test the full Buyer → Artisan →
-              Quotation → Sandbox Advance → Milestone workflow:
+              Sign in with one click to test each role across the three-sided commerce ecosystem:
             </p>
 
             <div className="space-y-2">
               <div className="rounded-lg border border-[#DFD5BE] bg-[#FAF7EF] p-3 flex items-center justify-between gap-2">
                 <div>
-                  <p className="font-semibold text-[#163D30]">Demo Buyer</p>
+                  <p className="font-semibold text-[#163D30]">Individual Customer (Silver)</p>
                   <p>buyer.demo@kalasetu.local</p>
                 </div>
                 <Button
@@ -328,13 +364,28 @@ export default function AuthPage() {
                   disabled={busy}
                   onClick={() => submitLogin("buyer.demo@kalasetu.local", "DemoBuyer@2026")}
                 >
-                  Use Buyer
+                  Use Customer
                 </Button>
               </div>
 
               <div className="rounded-lg border border-[#DFD5BE] bg-[#FAF7EF] p-3 flex items-center justify-between gap-2">
                 <div>
-                  <p className="font-semibold text-[#163D30]">Demo Artisan (Varanasi)</p>
+                  <p className="font-semibold text-[#163D30]">Wholesaler / Business (Gold)</p>
+                  <p>wholesaler.demo@kalasetu.local</p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="gold"
+                  disabled={busy}
+                  onClick={() => submitLogin("wholesaler.demo@kalasetu.local", "DemoWholesaler@2026")}
+                >
+                  Use Wholesaler
+                </Button>
+              </div>
+
+              <div className="rounded-lg border border-[#DFD5BE] bg-[#FAF7EF] p-3 flex items-center justify-between gap-2">
+                <div>
+                  <p className="font-semibold text-[#163D30]">Artisan (Varanasi Silk)</p>
                   <p>weaver.varanasi@kalasetu.local</p>
                 </div>
                 <Button
@@ -349,22 +400,7 @@ export default function AuthPage() {
 
               <div className="rounded-lg border border-[#DFD5BE] bg-[#FAF7EF] p-3 flex items-center justify-between gap-2">
                 <div>
-                  <p className="font-semibold text-[#163D30]">Demo Artisan (Moradabad)</p>
-                  <p>brass.moradabad@kalasetu.local</p>
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => submitLogin("brass.moradabad@kalasetu.local", "DemoArtisan@2026")}
-                >
-                  Use Brass
-                </Button>
-              </div>
-
-              <div className="rounded-lg border border-[#DFD5BE] bg-[#FAF7EF] p-3 flex items-center justify-between gap-2">
-                <div>
-                  <p className="font-semibold text-[#163D30]">Demo Admin (Verification)</p>
+                  <p className="font-semibold text-[#163D30]">Admin (Verification)</p>
                   <p>admin.demo@kalasetu.local</p>
                 </div>
                 <Button

@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -36,8 +37,8 @@ export default async function ExploreCraftsPage() {
           Uttar Pradesh Living Crafts &amp; Workshop Listings
         </h1>
         <p className="text-sm sm:text-base text-[#52615B]">
-          Every craft piece is anchored to its originating artisan workshop—browse by regional
-          tradition or commission custom variations directly.
+          Every piece is anchored to its originating artisan workshop—including wholesaler-curated
+          pieces, which retain full workshop attribution.
         </p>
       </div>
 
@@ -45,11 +46,13 @@ export default async function ExploreCraftsPage() {
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {UP_CRAFT_CLUSTERS.map((cluster) => (
           <Card key={cluster.slug} className="overflow-hidden flex flex-col">
-            <div className="h-44 bg-[#163D30]">
-              <img
+            <div className="relative h-48 bg-[#163D30]">
+              <Image
                 src={cluster.imageUrl}
                 alt={cluster.name}
-                className="h-full w-full object-cover"
+                fill
+                sizes="(max-width: 768px) 100vw, 33vw"
+                className="object-cover"
               />
             </div>
             <CardContent className="p-5 flex-1 flex flex-col gap-3">
@@ -80,22 +83,28 @@ export default async function ExploreCraftsPage() {
       {/* Workshop Pieces */}
       <section className="space-y-5">
         <h2 className="font-editorial text-3xl font-semibold text-[#163D30]">
-          Available Workshop Creations
+          Available Craft Pieces
         </h2>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {products.map((product) => (
             <Card key={product.id} className="overflow-hidden flex flex-col">
-              <div className="h-44 bg-[#163D30]">
-                <img
+              <div className="relative h-48 bg-[#163D30]">
+                <Image
                   src={product.imageUrl}
                   alt={product.title}
-                  className="h-full w-full object-cover"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 33vw"
+                  className="object-cover"
                 />
               </div>
               <CardContent className="p-5 flex-1 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-2">
-                  <Badge variant={product.isDemo ? "demo" : "heritage"}>
-                    {product.isDemo ? "Sample Listing" : "Workshop Listing"}
+                  <Badge variant={product.isWholesaleResale ? "gold" : product.isDemo ? "demo" : "heritage"}>
+                    {product.isWholesaleResale
+                      ? "Wholesaler Curated"
+                      : product.isDemo
+                        ? "Sample Listing"
+                        : "Direct Workshop"}
                   </Badge>
                   <span className="text-xs text-[#52615B]">{product.district}</span>
                 </div>
@@ -122,7 +131,7 @@ export default async function ExploreCraftsPage() {
                     </p>
                   </div>
                   <Button size="sm" asChild>
-                    <Link href={`/products/${product.slug}`}>View Details</Link>
+                    <Link href={`/products/${product.slug}`}>View Piece</Link>
                   </Button>
                 </div>
               </CardContent>

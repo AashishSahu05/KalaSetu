@@ -68,6 +68,12 @@ const updateProfileSchema = z.object({
   acceptsBulkOrders: z.boolean().optional(),
   materials: z.array(z.string()).optional(),
   customizationCapabilities: z.array(z.string()).optional(),
+  businessContactEmail: z.string().email().optional().nullable(),
+  businessContactPhone: z.string().max(30).optional().nullable(),
+  contactConsentGiven: z.boolean().optional(),
+  fairPriceFloorMinInr: z.coerce.number().int().min(100).max(10000000).optional().nullable(),
+  giNote: z.string().max(400).optional().nullable(),
+  allowCollaborations: z.boolean().optional(),
 });
 
 export async function PATCH(req: Request) {

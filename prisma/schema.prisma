@@ -9,8 +9,16 @@ datasource db {
 
 enum UserRole {
   BUYER
+  WHOLESALER
   ARTISAN
   ADMIN
+}
+
+enum LoyaltyTier {
+  STANDARD
+  SILVER
+  GOLD
+  PLATINUM
 }
 
 enum VerificationStatus {
@@ -52,6 +60,7 @@ enum OrderType {
   DIRECT_PRODUCT
   CUSTOM_COMMISSION
   BULK_RFQ
+  COLLECTIVE_POOL
 }
 
 enum OrderStatus {
@@ -94,27 +103,42 @@ enum PaymentKind {
   SANDBOX_MATERIAL_ADVANCE
   SANDBOX_FINAL_SETTLEMENT
   SANDBOX_DIRECT_PURCHASE
+  SANDBOX_DESIGN_ROYALTY
 }
 
 model User {
-  id               String   @id @default(cuid())
-  name             String
-  email            String   @unique
-  passwordHash     String
-  role             UserRole @default(BUYER)
-  phone            String?
-  organizationName String?
-  preferredLang    String   @default("en")
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id                        String      @id @default(cuid())
+  name                      String
+  email                     String      @unique
+  passwordHash              String
+  role                      UserRole    @default(BUYER)
+  phone                     String?
+  organizationName          String?
+  businessLicenseOrGst      String?
+  preferredLang             String      @default("en")
+  loyaltyTier               LoyaltyTier @default(STANDARD)
+  loyaltyPoints             Int         @default(0)
+  lifetimeSpendInr          Int         @default(0)
+  completedOrderCount       Int         @default(0)
+  savedCreditLimitSandbox   Int         @default(0)
+  createdAt                 DateTime    @default(now())
+  updatedAt                 DateTime    @updatedAt
 
-  artisanProfile ArtisanProfile?
-  orders         Order[]                   @relation("BuyerOrders")
-  customRequests CustomRequest[]           @relation("BuyerCustomRequests")
-  rfqs           BulkRfq[]                 @relation("BuyerRfqs")
-  savedArtisans  SavedArtisan[]
-  payments       PaymentRecord[]           @relation("BuyerPayments")
-  craftReports   CraftIntelligenceReport[]
+  artisanProfile           ArtisanProfile?
+  orders                   Order[]                   @relation("BuyerOrders")
+  customRequests           CustomRequest[]           @relation("BuyerCustomRequests")
+  rfqs                     BulkRfq[]                 @relation("BuyerRfqs")
+  savedArtisans            SavedArtisan[]
+  wishlistItems            WishlistItem[]
+  cartItems                CartItem[]
+  resaleProducts           Product[]                 @relation("WholesalerResaleProducts")
+  sourcingContracts        SourcingContract[]        @relation("WholesalerContracts")
+  collectiveParticipations CollectivePoolParticipant[]
+  disputes                 DisputeCase[]             @relation("DisputeRaiser")
+  financingApplications    FinancingApplication[]
+  designLicenses           DesignLicense[]           @relation("LicenseeLicenses")
+  payments                 PaymentRecord[]           @relation("BuyerPayments")
+  craftReports             CraftIntelligenceReport[]
 }
 
 model ArtisanProfile {
@@ -139,19 +163,33 @@ model ArtisanProfile {
   estimatedLeadDays         Int                @default(14)
   verificationStatus        VerificationStatus @default(DEMO_SAMPLE)
   isDemo                    Boolean            @default(true)
+  businessContactEmail      String?
+  businessContactPhone      String?
+  contactConsentGiven       Boolean            @default(false)
+  giStatus                  String             @default("CLUSTER_REGION_UNVERIFIED")
+  giNote                    String?
+  fairPriceFloorMinInr      Int?
+  allowCollaborations       Boolean            @default(true)
+  doorstepPickupReady       Boolean            @default(true)
   createdAt                 DateTime           @default(now())
   updatedAt                 DateTime           @updatedAt
 
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  portfolioItems PortfolioItem[]
-  products       Product[]
-  customRequests CustomRequest[]
-  rfqs           BulkRfq[]
-  quotations     Quotation[]
-  orders         Order[]
-  savedBy        SavedArtisan[]
-  reviews        Review[]
-  payments       PaymentRecord[] @relation("ArtisanPayments")
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  portfolioItems       PortfolioItem[]
+  products             Product[]
+  customRequests       CustomRequest[]
+  rfqs                 BulkRfq[]
+  quotations           Quotation[]
+  orders               Order[]
+  savedBy              SavedArtisan[]
+  reviews              Review[]
+  payments             PaymentRecord[]       @relation("ArtisanPayments")
+  allocations          WholesalerAllocation[]
+  sourcingContracts    SourcingContract[]    @relation("ArtisanContracts")
+  collectivePools      CollectivePool[]
+  craftPassports       DigitalCraftPassport[]
+  pickupRequests       PickupRequest[]
+  designLicenses       DesignLicense[]       @relation("ArtisanLicenses")
 
   @@index([district])
   @@index([craftSpecialization])
@@ -173,30 +211,66 @@ model PortfolioItem {
 }
 
 model Product {
-  id           String      @id @default(cuid())
-  artisanId    String
-  slug         String      @unique
-  title        String
-  craftType    String
-  district     String
-  description  String
-  story        String
-  priceInr     Int
-  moq          Int         @default(1)
-  stockStatus  StockStatus @default(MADE_TO_ORDER)
-  leadTimeDays Int         @default(10)
-  materials    String[]
-  customizable Boolean     @default(true)
-  imageUrl     String
-  isDemo       Boolean     @default(true)
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  id                 String      @id @default(cuid())
+  artisanId          String
+  slug               String      @unique
+  title              String
+  craftType          String
+  district           String
+  description        String
+  story              String
+  priceInr           Int
+  moq                Int         @default(1)
+  inventoryCount     Int         @default(12)
+  stockStatus        StockStatus @default(MADE_TO_ORDER)
+  leadTimeDays       Int         @default(10)
+  materials          String[]
+  customizable       Boolean     @default(true)
+  imageUrl           String
+  galleryUrls        String[]    @default([])
+  giClusterTag       String?
+  isWholesaleResale  Boolean     @default(false)
+  wholesalerSellerId String?
+  attributionNote    String?
+  isDemo             Boolean     @default(true)
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
 
-  artisan ArtisanProfile @relation(fields: [artisanId], references: [id], onDelete: Cascade)
-  orders  Order[]
+  artisan          ArtisanProfile         @relation(fields: [artisanId], references: [id], onDelete: Cascade)
+  wholesalerSeller User?                  @relation("WholesalerResaleProducts", fields: [wholesalerSellerId], references: [id], onDelete: SetNull)
+  orders           Order[]
+  wishlistItems    WishlistItem[]
+  cartItems        CartItem[]
+  craftPassports   DigitalCraftPassport[]
 
   @@index([craftType])
   @@index([district])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
 }
 
 model Review {
@@ -260,6 +334,7 @@ model BulkRfq {
   districtPreference  String?
   description         String
   materialPreferences String
+  rawMaterialSource   String?
   quantity            Int
   targetBudgetInr     Int
   deliveryLocation    String
@@ -269,10 +344,82 @@ model BulkRfq {
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
-  buyer      User            @relation("BuyerRfqs", fields: [buyerId], references: [id], onDelete: Cascade)
-  artisan    ArtisanProfile? @relation(fields: [artisanId], references: [id], onDelete: SetNull)
-  quotations Quotation[]
-  order      Order?
+  buyer       User                   @relation("BuyerRfqs", fields: [buyerId], references: [id], onDelete: Cascade)
+  artisan     ArtisanProfile?        @relation(fields: [artisanId], references: [id], onDelete: SetNull)
+  quotations  Quotation[]
+  allocations WholesalerAllocation[]
+  order       Order?
+}
+
+model WholesalerAllocation {
+  id                    String   @id @default(cuid())
+  allocationNumber      String   @unique
+  bulkRfqId             String
+  artisanId             String
+  allocatedUnits        Int
+  reservedCapacityUnits Int
+  agreedUnitPriceInr    Int
+  rawMaterialBatchNote  String?
+  status                String   @default("RESERVED")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  bulkRfq BulkRfq        @relation(fields: [bulkRfqId], references: [id], onDelete: Cascade)
+  artisan ArtisanProfile @relation(fields: [artisanId], references: [id], onDelete: Cascade)
+}
+
+model CollectivePool {
+  id                 String    @id @default(cuid())
+  poolCode           String    @unique
+  title              String
+  craftCategory      String
+  district           String
+  artisanId          String
+  targetUnits        Int
+  committedUnits     Int       @default(0)
+  unitPriceTargetInr Int
+  description        String
+  deadlineDate       DateTime?
+  status             String    @default("OPEN")
+  isDemo             Boolean   @default(true)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  artisan      ArtisanProfile              @relation(fields: [artisanId], references: [id], onDelete: Cascade)
+  participants CollectivePoolParticipant[]
+}
+
+model CollectivePoolParticipant {
+  id          String   @id @default(cuid())
+  poolId      String
+  userId      String
+  unitsBooked Int
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  pool CollectivePool @relation(fields: [poolId], references: [id], onDelete: Cascade)
+  user User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SourcingContract {
+  id                    String   @id @default(cuid())
+  contractNumber        String   @unique
+  wholesalerId          String
+  artisanId             String
+  title                 String
+  craftCategory         String
+  committedMonthlyUnits Int
+  agreedUnitPriceInr    Int
+  platformFeePercent    Float    @default(4.0)
+  exclusivityAllowed    Boolean  @default(false)
+  consentConfirmed      Boolean  @default(true)
+  termsSummary          String
+  status                String   @default("ACTIVE_SANDBOX")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  wholesaler User           @relation("WholesalerContracts", fields: [wholesalerId], references: [id], onDelete: Cascade)
+  artisan    ArtisanProfile @relation("ArtisanContracts", fields: [artisanId], references: [id], onDelete: Cascade)
 }
 
 model Quotation {
@@ -312,6 +459,8 @@ model Order {
   title                   String
   quantity                Int
   totalAmountInr          Int
+  platformFeePercent      Float            @default(5.0)
+  platformFeeInr          Int              @default(0)
   materialAdvanceInr      Int              @default(0)
   balanceAmountInr        Int              @default(0)
   advanceStatus           AdvanceStatus    @default(PENDING)
@@ -320,6 +469,7 @@ model Order {
   qualityInspectionStatus QualityStatus    @default(PENDING)
   qualityNotes            String?
   shippingAddress         String
+  logisticsSupportNote    String?
   createdAt               DateTime         @default(now())
   updatedAt               DateTime         @updatedAt
 
@@ -331,6 +481,9 @@ model Order {
   acceptedQuotation Quotation?            @relation(fields: [acceptedQuotationId], references: [id], onDelete: SetNull)
   milestones        ProductionMilestone[]
   payments          PaymentRecord[]
+  craftPassport     DigitalCraftPassport?
+  disputes          DisputeCase[]
+  pickupRequests    PickupRequest[]
 }
 
 model ProductionMilestone {
@@ -366,6 +519,94 @@ model PaymentRecord {
   order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
   buyer   User           @relation("BuyerPayments", fields: [buyerId], references: [id], onDelete: Cascade)
   artisan ArtisanProfile @relation("ArtisanPayments", fields: [artisanId], references: [id], onDelete: Cascade)
+}
+
+model DigitalCraftPassport {
+  id                       String   @id @default(cuid())
+  passportCode             String   @unique
+  orderId                  String?  @unique
+  productId                String?
+  artisanId                String
+  craftName                String
+  district                 String
+  rawMaterialOrigin        String
+  giStatusNote             String
+  isOfficialGiCertified    Boolean  @default(false)
+  qualityInspectionSummary String
+  isDemo                   Boolean  @default(false)
+  createdAt                DateTime @default(now())
+
+  order   Order?         @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  product Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
+  artisan ArtisanProfile @relation(fields: [artisanId], references: [id], onDelete: Cascade)
+}
+
+model DisputeCase {
+  id                  String   @id @default(cuid())
+  caseNumber          String   @unique
+  orderId             String
+  raisedById          String
+  reason              String
+  requestedResolution String
+  status              String   @default("OPEN")
+  adminResolutionNote String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  order    Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  raisedBy User  @relation("DisputeRaiser", fields: [raisedById], references: [id], onDelete: Cascade)
+}
+
+model FinancingApplication {
+  id                String   @id @default(cuid())
+  applicationNumber String   @unique
+  applicantId       String
+  applicantRole     UserRole
+  programType       String
+  amountInr         Int
+  purpose           String
+  eligibilityScore  String
+  isSandbox         Boolean  @default(true)
+  status            String   @default("SANDBOX_SUBMITTED")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  applicant User @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+}
+
+model PickupRequest {
+  id               String   @id @default(cuid())
+  trackingNumber   String   @unique
+  orderId          String
+  artisanId        String
+  pickupAddress    String
+  scheduledDate    DateTime
+  packagingSupport String
+  status           String   @default("SCHEDULED")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  artisan ArtisanProfile @relation(fields: [artisanId], references: [id], onDelete: Cascade)
+}
+
+model DesignLicense {
+  id                       String   @id @default(cuid())
+  licenseNumber            String   @unique
+  artisanId                String
+  licenseeId               String
+  designTitle              String
+  craftForm                String
+  royaltyPercent           Float
+  fixedLicenseFeeInr       Int
+  accruedRoyaltySandboxInr Int      @default(0)
+  termsSummary             String
+  status                   String   @default("ACTIVE_SANDBOX")
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  artisan  ArtisanProfile @relation("ArtisanLicenses", fields: [artisanId], references: [id], onDelete: Cascade)
+  licensee User           @relation("LicenseeLicenses", fields: [licenseeId], references: [id], onDelete: Cascade)
 }
 
 model CraftIntelligenceReport {

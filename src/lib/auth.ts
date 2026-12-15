@@ -77,10 +77,11 @@ export function verifySessionToken(token: string): SessionPayload | null {
 export async function setSessionCookie(userId: string, role: UserRole) {
   const token = signSessionToken({ userId, role });
   const cookieStore = await cookies();
+  const useSecureCookie = process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ?? false;
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: useSecureCookie,
     maxAge: SESSION_MAX_AGE_SECONDS,
     path: "/",
   });
@@ -108,7 +109,13 @@ export async function getCurrentUser() {
       role: true,
       phone: true,
       organizationName: true,
+      businessLicenseOrGst: true,
       preferredLang: true,
+      loyaltyTier: true,
+      loyaltyPoints: true,
+      lifetimeSpendInr: true,
+      completedOrderCount: true,
+      savedCreditLimitSandbox: true,
       artisanProfile: {
         select: {
           id: true,

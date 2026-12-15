@@ -1,15 +1,15 @@
 # Agent Handover — कलाSetu (`KalaSetu-UP`)
 
 ## Repository & Isolation Rules
-- **Marketplace Repo:** `~/Desktop/KalaSetu-UP` (all marketplace changes belong here).
-- **AI Microservice Repo:** `~/Desktop/KalaSetu-MacroAI` (do **not** modify; connect only over HTTP via `KALASETU_AI_API_URL` in `.env`).
-- **Database:** PostgreSQL database `kalasetu_up` on `localhost:5432`.
+- **Marketplace Repo:** `~/Desktop/KalaSetu-UP` (continue from latest commit on `main`).
+- **AI Microservice Repo:** `~/Desktop/KalaSetu-MacroAI` (do **not** modify; connect strictly via `KALASETU_AI_API_URL=http://127.0.0.1:8008`).
+- **Database:** PostgreSQL database `kalasetu_up` on `localhost:5432` (additive migrations via `npx prisma db push`).
 
 ## Exact Local Commands
 ```bash
 cd ~/Desktop/KalaSetu-UP
 
-# Verify database schema & seed
+# Sync schema & idempotent demonstration seed
 npx prisma generate
 npx prisma db push
 npm run db:seed
@@ -19,23 +19,17 @@ npm test
 npx tsc --noEmit
 npm run build
 
-# Start marketplace dev server (port 3000)
+# Start marketplace locally (port 3000)
 npm run dev
 ```
 
-## Connecting to Live `KalaSetu-MacroAI` FastAPI
-1. Start the existing FastAPI service from `~/Desktop/KalaSetu-MacroAI` on port `8000` (or update `KALASETU_AI_API_URL` in `~/Desktop/KalaSetu-UP/.env`).
-2. Visit `http://localhost:3000/craft-intelligence`.
-3. `src/lib/ai-client.ts` probes `/health`, `/api/health`, `/` and sends analysis requests to `/api/analyze`, `/analyze`, `/api/analyze/manual`, etc. Adjust endpoint field mappings in `normalizeLiveResponse` inside `src/lib/ai-client.ts` if `KalaSetu-MacroAI`'s OpenAPI schema uses custom response keys.
+## Demo Accounts (Local Development Only)
+- **Individual Customer (Silver):** `buyer.demo@kalasetu.local` / `DemoBuyer@2026`
+- **Wholesaler / Business (Gold):** `wholesaler.demo@kalasetu.local` / `DemoWholesaler@2026`
+- **Artisan (Varanasi Silk):** `weaver.varanasi@kalasetu.local` / `DemoArtisan@2026`
+- **Admin:** `admin.demo@kalasetu.local` / `DemoAdmin@2026`
 
-## Important Constraints to Preserve
-- Keep `कला` in Devanagari and `Setu` in English (`<BrandName />`).
-- Do **not** fabricate verified artisans, customer reviews, completed transactions, or impact metrics. Keep seeded items badged as `DEMO_SAMPLE`.
-- Keep all payments strictly in sandbox ledger mode (`isSandbox: true`) until a regulated payout rail is integrated.
-- Never expose `KALASETU_AI_API_KEY` or Adaption credentials to client components.
-
-## Suggested Next Enhancements
-1. Map exact FastAPI OpenAPI request/response fields from a running `KalaSetu-MacroAI` instance into `src/lib/ai-client.ts`.
-2. Replace illustrative SVG placeholders in `public/images/` with licensed artisan/craft photography (keeping illustrative vs real workshop captions explicit).
-3. Implement end-to-end Playwright browser tests covering Buyer → Artisan → Quotation → Sandbox Advance → Milestone completion.
-4. Build out Phase 7 modules starting with Fair Pricing Engine or Hindi-First Artisan Assistant inside `src/lib/future-modules/`.
+## Key Safeguards Preserved
+- Craft photographs in `public/images/crafts/` carry Wikimedia Commons licenses in `IMAGE_ATTRIBUTIONS.md` and are never attached as personal portraits of named demo artisans.
+- Sandbox financing, BNPL, raw material advances, and design royalties are explicitly labeled sandbox demonstrations—no real financial transfers occur.
+- GI status fields explicitly distinguish regional cluster context from official GI Registry certification.

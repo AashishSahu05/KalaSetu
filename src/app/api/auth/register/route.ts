@@ -8,11 +8,11 @@ const registerSchema = z.object({
   name: z.string().min(2).max(100),
   email: z.string().email(),
   password: z.string().min(6).max(128),
-  role: z.enum(["BUYER", "ARTISAN"]),
+  role: z.enum(["BUYER", "WHOLESALER", "ARTISAN"]),
   phone: z.string().max(30).optional(),
   organizationName: z.string().max(120).optional(),
+  businessLicenseOrGst: z.string().max(40).optional(),
   preferredLang: z.enum(["en", "hi"]).optional(),
-  // Optional artisan onboarding fields
   craftSpecialization: z.string().max(120).optional(),
   district: z.string().max(80).optional(),
   experienceYears: z.coerce.number().int().min(0).max(80).optional(),
@@ -42,6 +42,12 @@ export async function POST(req: Request) {
     }
 
     const passwordHash = await hashPassword(data.password);
+    const mappedRole =
+      data.role === "ARTISAN"
+        ? UserRole.ARTISAN
+        : data.role === "WHOLESALER"
+          ? UserRole.WHOLESALER
+          : UserRole.BUYER;
 
     const user = await prisma.$transaction(async (tx) => {
       const createdUser = await tx.user.create({
@@ -49,14 +55,16 @@ export async function POST(req: Request) {
           name: data.name.trim(),
           email: normalizedEmail,
           passwordHash,
-          role: data.role === "ARTISAN" ? UserRole.ARTISAN : UserRole.BUYER,
+          role: mappedRole,
           phone: data.phone?.trim() || null,
           organizationName: data.organizationName?.trim() || null,
+          businessLicenseOrGst: data.businessLicenseOrGst?.trim() || null,
           preferredLang: data.preferredLang ?? "en",
+          savedCreditLimitSandbox: mappedRole === UserRole.WHOLESALER ? 150000 : 0,
         },
       });
 
-      if (data.role === "ARTISAN") {
+      if (mappedRole === UserRole.ARTISAN) {
         const baseSlug = data.name
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-")
@@ -74,9 +82,10 @@ export async function POST(req: Request) {
             bio:
               data.bio?.trim() ||
               "Independent artisan workshop registered on कलाSetu awaiting field verification.",
-            story: "Newly onboarded workshop profile. Complete your craft story and portfolio from the Artisan Dashboard.",
+            story:
+              "Newly onboarded workshop profile. Complete your craft story and portfolio from the Artisan Dashboard.",
             avatarUrl: "/images/artisan-1.svg",
-            coverImageUrl: "/images/craft-banarasi.svg",
+            coverImageUrl: "/images/crafts/banarasi-brocade.jpg",
             materials: ["Natural Fibers", "Traditional Craft Media"],
             customizationCapabilities: ["Made-to-order sizing & motifs"],
             verificationStatus: VerificationStatus.PENDING_REVIEW,

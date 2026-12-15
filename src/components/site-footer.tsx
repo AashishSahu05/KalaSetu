@@ -14,20 +14,21 @@ export function SiteFooter() {
               </div>
               <BrandName className="text-2xl text-[#FAF7EF]" />
             </div>
-            <p className="max-w-md text-sm text-[#FAF7EF]/80">
+            <p className="max-w-md text-sm text-[#FAF7EF]/85">
               Discover the Artisan. Commission the Craft. Empower the Creator. Built for Hack
-              Uttar Pradesh by Team Veyronix as an artisan-first ODOP marketplace and B2B
-              procurement bridge.
+              Uttar Pradesh by Team Veyronix as a three-sided artisan, wholesaler, and collector
+              marketplace.
             </p>
             <p className="text-xs text-[#E6D5AD]">
-              Demonstration transparency: Seeded profiles and craft previews are labeled as
-              Sample Demonstration Data. Payments operate strictly in Sandbox Ledger mode.
+              Craft photography sourced under Creative Commons / Public Domain licenses from
+              Wikimedia Commons (saved locally with attributions). Demo workshop profiles and
+              sandbox lending/payments are clearly marked as demonstrations.
             </p>
           </div>
 
           <div className="space-y-2.5 text-sm">
             <p className="font-semibold text-[#C59B45] uppercase tracking-wider text-xs">
-              Marketplace
+              Commerce &amp; Sourcing
             </p>
             <ul className="space-y-2 text-[#FAF7EF]/85">
               <li>
@@ -47,12 +48,17 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link href="/business-orders" className="hover:text-[#C59B45]">
-                  Business &amp; Bulk Orders
+                  Wholesaler &amp; B2B Sourcing
+                </Link>
+              </li>
+              <li>
+                <Link href="/collective-buying" className="hover:text-[#C59B45]">
+                  Collective Buying Pools
                 </Link>
               </li>
               <li>
                 <Link href="/rfq" className="hover:text-[#C59B45]">
-                  Request for Quotation (RFQ)
+                  Request for Quotation
                 </Link>
               </li>
             </ul>
@@ -60,32 +66,37 @@ export function SiteFooter() {
 
           <div className="space-y-2.5 text-sm">
             <p className="font-semibold text-[#C59B45] uppercase tracking-wider text-xs">
-              Intelligence &amp; Portals
+              Trust &amp; Portals
             </p>
             <ul className="space-y-2 text-[#FAF7EF]/85">
               <li>
+                <Link href="/craft-passport" className="hover:text-[#C59B45]">
+                  Digital Craft Passport
+                </Link>
+              </li>
+              <li>
+                <Link href="/fair-pricing" className="hover:text-[#C59B45]">
+                  Fair Price Floor Calculator
+                </Link>
+              </li>
+              <li>
                 <Link href="/craft-intelligence" className="hover:text-[#C59B45]">
-                  Craft Intelligence (FastAPI)
+                  Craft Intelligence
                 </Link>
               </li>
               <li>
                 <Link href="/dashboard/buyer" className="hover:text-[#C59B45]">
-                  Buyer Dashboard
+                  Customer Dashboard
+                </Link>
+              </li>
+              <li>
+                <Link href="/dashboard/wholesaler" className="hover:text-[#C59B45]">
+                  Wholesaler Portal
                 </Link>
               </li>
               <li>
                 <Link href="/dashboard/artisan" className="hover:text-[#C59B45]">
                   Artisan Workshop Portal
-                </Link>
-              </li>
-              <li>
-                <Link href="/dashboard/admin" className="hover:text-[#C59B45]">
-                  Admin Verification Console
-                </Link>
-              </li>
-              <li>
-                <Link href="/auth" className="hover:text-[#C59B45]">
-                  Sign In / Register
                 </Link>
               </li>
             </ul>
@@ -97,7 +108,7 @@ export function SiteFooter() {
             © {new Date().getFullYear()} <BrandName className="text-sm text-[#FAF7EF]" /> · Hack
             Uttar Pradesh · Team Veyronix
           </span>
-          <span>Integrated via independent API with KalaSetu-MacroAI</span>
+          <span>Artisan-First Commerce · Direct Workshop Attribution</span>
         </div>
       </div>
     </footer>
