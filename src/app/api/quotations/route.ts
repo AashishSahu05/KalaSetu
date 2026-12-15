@@ -44,6 +44,34 @@ export async function POST(req: Request) {
       );
     }
 
+    const artisanId = auth.user.artisanProfile.id;
+
+    if (d.customRequestId) {
+      const cr = await prisma.customRequest.findUnique({ where: { id: d.customRequestId } });
+      if (!cr) {
+        return NextResponse.json({ error: "Custom request not found" }, { status: 404 });
+      }
+      if (cr.artisanId && cr.artisanId !== artisanId) {
+        return NextResponse.json(
+          { error: "This custom commission was directed to a different workshop." },
+          { status: 403 }
+        );
+      }
+    }
+
+    if (d.bulkRfqId) {
+      const rfq = await prisma.bulkRfq.findUnique({ where: { id: d.bulkRfqId } });
+      if (!rfq) {
+        return NextResponse.json({ error: "Bulk RFQ not found" }, { status: 404 });
+      }
+      if (rfq.artisanId && rfq.artisanId !== artisanId) {
+        return NextResponse.json(
+          { error: "This bulk RFQ was directed to a different workshop." },
+          { status: 403 }
+        );
+      }
+    }
+
     const materialAdvanceInr = Math.round(
       (d.totalPriceInr * d.materialAdvancePercent) / 100
     );
@@ -52,7 +80,7 @@ export async function POST(req: Request) {
       const created = await tx.quotation.create({
         data: {
           quoteNumber: generateReferenceCode("QTE"),
-          artisanId: auth.user.artisanProfile!.id,
+          artisanId,
           customRequestId: d.customRequestId || null,
           bulkRfqId: d.bulkRfqId || null,
           unitPriceInr: d.unitPriceInr,

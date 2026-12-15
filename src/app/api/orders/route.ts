@@ -6,11 +6,13 @@ import {
   OrderType,
   PaymentKind,
   SettlementStatus,
+  StockStatus,
   UserRole,
 } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
+import { computeLoyaltyTier, getLoyaltyBenefits } from "@/lib/loyalty";
 import { generateReferenceCode } from "@/lib/utils";
 
 export async function GET() {
@@ -78,9 +80,35 @@ export async function POST(req: Request) {
       );
     }
 
+    // Duplicate-order protection within 15 seconds for identical buyer+product+quantity
+    const recentDuplicate = await prisma.order.findFirst({
+      where: {
+        buyerId: auth.user.id,
+        productId: product.id,
+        quantity: parsed.data.quantity,
+        createdAt: { gte: new Date(Date.now() - 15_000) },
+      },
+    });
+    if (recentDuplicate) {
+      return NextResponse.json(
+        { error: "Duplicate order prevented. Your recent order is already recorded.", order: recentDuplicate },
+        { status: 409 }
+      );
+    }
+
     const totalAmountInr = product.priceInr * parsed.data.quantity;
+    const benefits = getLoyaltyBenefits(auth.user.loyaltyTier);
+    const platformFeeInr = Math.round((totalAmountInr * benefits.platformFeePercent) / 100);
 
     const order = await prisma.$transaction(async (tx) => {
+      if (product.stockStatus === StockStatus.READY_TO_SHIP && product.inventoryCount > 0) {
+        const decremented = Math.max(0, product.inventoryCount - parsed.data.quantity);
+        await tx.product.update({
+          where: { id: product.id },
+          data: { inventoryCount: decremented },
+        });
+      }
+
       const created = await tx.order.create({
         data: {
           orderNumber: generateReferenceCode("KS"),
@@ -91,12 +119,15 @@ export async function POST(req: Request) {
           title: product.title,
           quantity: parsed.data.quantity,
           totalAmountInr,
+          platformFeePercent: benefits.platformFeePercent,
+          platformFeeInr,
           materialAdvanceInr: 0,
           balanceAmountInr: totalAmountInr,
           advanceStatus: AdvanceStatus.RELEASED_TO_ARTISAN,
           settlementStatus: SettlementStatus.SETTLED_SANDBOX,
           status: OrderStatus.PENDING_CONFIRMATION,
           shippingAddress: parsed.data.shippingAddress.trim(),
+          logisticsSupportNote: "Protected craft packaging & pickup assistance eligible.",
           milestones: {
             create: [
               {
@@ -129,6 +160,18 @@ export async function POST(req: Request) {
           recipientNote:
             "Sandbox simulated direct craft purchase ledger entry (no real funds moved).",
           status: "RECORDED_SANDBOX",
+        },
+      });
+
+      const newSpend = auth.user.lifetimeSpendInr + totalAmountInr;
+      const newCount = auth.user.completedOrderCount + 1;
+      await tx.user.update({
+        where: { id: auth.user.id },
+        data: {
+          lifetimeSpendInr: newSpend,
+          completedOrderCount: newCount,
+          loyaltyPoints: { increment: Math.round(totalAmountInr / 100) },
+          loyaltyTier: computeLoyaltyTier(newSpend, newCount),
         },
       });
 

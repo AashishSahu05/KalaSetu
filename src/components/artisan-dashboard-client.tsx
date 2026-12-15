@@ -515,6 +515,9 @@ export function ArtisanDashboardClient({ data }: { data: ArtisanDashboardData })
 
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" asChild>
+            <Link href="/raw-materials">Raw Material Marketplace</Link>
+          </Button>
+          <Button variant="outline" size="sm" asChild>
             <Link href="/fair-pricing">
               <Scale className="h-3.5 w-3.5" />
               Fair Price Floor
@@ -527,7 +530,8 @@ export function ArtisanDashboardClient({ data }: { data: ArtisanDashboardData })
       </div>
 
       {/* Live Demand Forecasting & Production Planning Strip */}
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="space-y-2">
+        <div className="grid gap-4 sm:grid-cols-4">
         <Card className="p-4">
           <p className="text-xs text-[#52615B] flex items-center gap-1">
             <TrendingUp className="h-3.5 w-3.5 text-[#C59B45]" />
@@ -555,6 +559,11 @@ export function ArtisanDashboardClient({ data }: { data: ArtisanDashboardData })
             {formatInr(craftEarningsTotal)} / {formatInr(royaltyTotal)}
           </p>
         </Card>
+        </div>
+        <p className="text-[11px] text-[#52615B]">
+          Demand signals reflect current marketplace requests and sample demonstration records in
+          PostgreSQL only—not historical seasonal market volume.
+        </p>
       </div>
 
       {message && (
@@ -593,6 +602,11 @@ export function ArtisanDashboardClient({ data }: { data: ArtisanDashboardData })
                   />
                   <p className="text-[11px] text-[#6D4F12] mt-1">
                     Total Quote: {formatInr(unitPriceInr * quoteTarget.quantity)}
+                    {data.profile.fairPriceFloorMinInr && unitPriceInr < data.profile.fairPriceFloorMinInr
+                      ? ` · Below Fair Floor (${formatInr(data.profile.fairPriceFloorMinInr)}/unit)`
+                      : data.profile.fairPriceFloorMinInr
+                        ? ` · Meets Fair Floor (${formatInr(data.profile.fairPriceFloorMinInr)}+)`
+                        : ""}
                   </p>
                 </div>
                 <div>

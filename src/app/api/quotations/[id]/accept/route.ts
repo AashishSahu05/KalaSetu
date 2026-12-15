@@ -13,6 +13,7 @@ import {
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
+import { computeLoyaltyTier, getLoyaltyBenefits } from "@/lib/loyalty";
 import { generateReferenceCode } from "@/lib/utils";
 
 const acceptSchema = z.object({
@@ -37,8 +38,9 @@ export async function POST(
     const quotation = await prisma.quotation.findUnique({
       where: { id },
       include: {
-        customRequest: true,
-        bulkRfq: true,
+        customRequest: { include: { buyer: true } },
+        bulkRfq: { include: { buyer: true } },
+        order: true,
       },
     });
 
@@ -46,20 +48,29 @@ export async function POST(
       return NextResponse.json({ error: "Quotation not found" }, { status: 404 });
     }
 
-    const ownerBuyerId = quotation.customRequest?.buyerId ?? quotation.bulkRfq?.buyerId;
-    if (auth.user.role !== UserRole.ADMIN && ownerBuyerId !== auth.user.id) {
+    const ownerBuyer = quotation.customRequest?.buyer ?? quotation.bulkRfq?.buyer;
+    if (!ownerBuyer) {
+      return NextResponse.json({ error: "Quotation buyer reference missing" }, { status: 400 });
+    }
+
+    if (auth.user.role !== UserRole.ADMIN && ownerBuyer.id !== auth.user.id) {
       return NextResponse.json(
         { error: "Only the requesting buyer may accept this quotation." },
         { status: 403 }
       );
     }
 
-    if (quotation.status !== QuotationStatus.PENDING) {
+    if (quotation.status !== QuotationStatus.PENDING || quotation.order) {
       return NextResponse.json(
         { error: "This quotation has already been processed." },
         { status: 409 }
       );
     }
+
+    const benefits = getLoyaltyBenefits(ownerBuyer.loyaltyTier);
+    const platformFeeInr = Math.round(
+      (quotation.totalPriceInr * benefits.platformFeePercent) / 100
+    );
 
     const result = await prisma.$transaction(async (tx) => {
       await tx.quotation.update({
@@ -109,7 +120,7 @@ export async function POST(
       const order = await tx.order.create({
         data: {
           orderNumber: generateReferenceCode("KS"),
-          buyerId: ownerBuyerId!,
+          buyerId: ownerBuyer.id,
           artisanId: quotation.artisanId,
           orderType: quotation.bulkRfqId
             ? OrderType.BULK_RFQ
@@ -120,6 +131,8 @@ export async function POST(
           title,
           quantity,
           totalAmountInr: quotation.totalPriceInr,
+          platformFeePercent: benefits.platformFeePercent,
+          platformFeeInr,
           materialAdvanceInr: quotation.materialAdvanceInr,
           balanceAmountInr,
           advanceStatus: AdvanceStatus.PENDING,
@@ -135,7 +148,7 @@ export async function POST(
                 stepOrder: 1,
                 title: "Raw Material Procurement",
                 description:
-                  "Sourcing agreed raw materials (silk, brass, clay, yarn, or seasoned timber) upon raw-material advance confirmation.",
+                  "Sourcing agreed raw materials upon raw-material advance confirmation.",
                 status: MilestoneStatus.PENDING,
               },
               {
@@ -170,6 +183,18 @@ export async function POST(
           },
         },
         include: { milestones: true },
+      });
+
+      const newSpend = ownerBuyer.lifetimeSpendInr + quotation.totalPriceInr;
+      const newCount = ownerBuyer.completedOrderCount + 1;
+      await tx.user.update({
+        where: { id: ownerBuyer.id },
+        data: {
+          lifetimeSpendInr: newSpend,
+          completedOrderCount: newCount,
+          loyaltyPoints: { increment: Math.round(quotation.totalPriceInr / 100) },
+          loyaltyTier: computeLoyaltyTier(newSpend, newCount),
+        },
       });
 
       return order;

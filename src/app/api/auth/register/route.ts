@@ -59,6 +59,7 @@ export async function POST(req: Request) {
           phone: data.phone?.trim() || null,
           organizationName: data.organizationName?.trim() || null,
           businessLicenseOrGst: data.businessLicenseOrGst?.trim() || null,
+          wholesalerStatus: mappedRole === UserRole.WHOLESALER ? "PENDING_APPROVAL" : null,
           preferredLang: data.preferredLang ?? "en",
           savedCreditLimitSandbox: mappedRole === UserRole.WHOLESALER ? 150000 : 0,
         },

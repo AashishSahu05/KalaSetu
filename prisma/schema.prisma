@@ -115,6 +115,7 @@ model User {
   phone                     String?
   organizationName          String?
   businessLicenseOrGst      String?
+  wholesalerStatus          String?
   preferredLang             String      @default("en")
   loyaltyTier               LoyaltyTier @default(STANDARD)
   loyaltyPoints             Int         @default(0)
@@ -470,6 +471,7 @@ model Order {
   qualityNotes            String?
   shippingAddress         String
   logisticsSupportNote    String?
+  rawMaterialBatchId      String?
   createdAt               DateTime         @default(now())
   updatedAt               DateTime         @updatedAt
 
@@ -479,6 +481,7 @@ model Order {
   customRequest     CustomRequest?        @relation(fields: [customRequestId], references: [id], onDelete: SetNull)
   bulkRfq           BulkRfq?              @relation(fields: [bulkRfqId], references: [id], onDelete: SetNull)
   acceptedQuotation Quotation?            @relation(fields: [acceptedQuotationId], references: [id], onDelete: SetNull)
+  rawMaterialBatch  RawMaterialBatch?     @relation(fields: [rawMaterialBatchId], references: [id], onDelete: SetNull)
   milestones        ProductionMilestone[]
   payments          PaymentRecord[]
   craftPassport     DigitalCraftPassport?
@@ -627,4 +630,52 @@ model CraftIntelligenceReport {
   createdAt          DateTime @default(now())
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model RawMaterialSupplier {
+  id               String   @id @default(cuid())
+  supplierCode     String   @unique
+  name             String
+  district         String
+  state            String   @default("Uttar Pradesh")
+  specialty        String
+  contactInfo      String
+  verifiedCluster  Boolean  @default(false)
+  isDemo           Boolean  @default(true)
+  createdAt        DateTime @default(now())
+
+  listings RawMaterialListing[]
+}
+
+model RawMaterialListing {
+  id             String   @id @default(cuid())
+  supplierId     String
+  title          String
+  materialGrade  String
+  unit           String
+  pricePerUnitInr Int
+  availableUnits Int
+  originRegion   String
+  description    String
+  isDemo         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  supplier RawMaterialSupplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  batches  RawMaterialBatch[]
+}
+
+model RawMaterialBatch {
+  id            String   @id @default(cuid())
+  batchCode     String   @unique
+  listingId     String
+  buyerUserId   String?
+  quantityUnits Int
+  totalCostInr  Int
+  qualityGrade  String
+  originTrace   String
+  status        String   @default("ALLOCATED_SANDBOX")
+  createdAt     DateTime @default(now())
+
+  listing RawMaterialListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  orders  Order[]
 }

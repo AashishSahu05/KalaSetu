@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { signSessionToken, verifySessionToken } from "../src/lib/auth";
 import { getDictionary } from "../src/lib/i18n";
-import { runCraftIntelligenceAnalysis } from "../src/lib/ai-client";
+import { checkAiServiceHealth, runCraftIntelligenceAnalysis } from "../src/lib/ai-client";
 import { formatInr, generateReferenceCode } from "../src/lib/utils";
 import { calculateFairPriceFloor } from "../src/lib/fair-pricing";
 import { computeLoyaltyTier, getLoyaltyBenefits } from "../src/lib/loyalty";
@@ -94,4 +94,63 @@ test("INR currency formatting and reference code generation work", () => {
   assert.match(formatInr(12500), /12,500/);
   const code = generateReferenceCode("CUST");
   assert.match(code, /^CUST-\d{4}-/);
+});
+
+test("AI client connects to FastAPI-compatible HTTP service and handles JSON + multipart fallback", async () => {
+  const originalFetch = globalThis.fetch;
+  const previousUrl = process.env.KALASETU_AI_API_URL;
+  process.env.KALASETU_AI_API_URL = "http://127.0.0.1:8008";
+  let sawMultipart = false;
+
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.endsWith("/health")) {
+      return new Response(JSON.stringify({ status: "ok" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (url.endsWith("/api/analyze")) {
+      if (typeof init?.body === "string") {
+        // Simulate FastAPI UploadFile expecting multipart FormData (422 on JSON)
+        return new Response(JSON.stringify({ detail: "Expected multipart file" }), { status: 422 });
+      }
+      sawMultipart = true;
+      return new Response(
+        JSON.stringify({
+          craft_prediction: "Banarasi Silk & Zari Brocade",
+          district_prediction: "Varanasi",
+          confidence_score: 0.91,
+          summary: "Detected kadhua floral weave structure.",
+          visual_evidence: ["Dense silk warp", "Metallic zari weft"],
+          image_quality_feedback: ["Good lighting and sharp weave focus."],
+          adaption_reasoning: "Motif symmetry aligns with Varanasi kadhua pit-loom craft.",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    return new Response("Not Found", { status: 404 });
+  }) as typeof fetch;
+
+  try {
+    const health = await checkAiServiceHealth();
+    assert.equal(health.reachable, true);
+
+    const analysis = await runCraftIntelligenceAnalysis({
+      mode: "AUTO",
+      imageBase64: "iVBORw0KGgo=",
+      imageName: "brocade.png",
+      mimeType: "image/png",
+    });
+    assert.equal(sawMultipart, true);
+    assert.equal(analysis.serviceStatus, "LIVE");
+    assert.equal(analysis.craftPrediction, "Banarasi Silk & Zari Brocade");
+    assert.equal(analysis.districtPrediction, "Varanasi");
+    assert.equal(analysis.confidenceScore, 0.91);
+    assert.equal(analysis.visualEvidence.length, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (previousUrl === undefined) delete process.env.KALASETU_AI_API_URL;
+    else process.env.KALASETU_AI_API_URL = previousUrl;
+  }
 });

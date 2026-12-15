@@ -57,12 +57,14 @@ Open `http://localhost:3000`.
 ### 5. Run Tests & Production Build
 ```bash
 npm test
+npm run test:e2e   # Requires local server running on port 3102 or update BASE in script
 npx tsc --noEmit
 npm run build
 ```
 
 ### Seeded Local Demo Accounts
-- **Buyer:** `buyer.demo@kalasetu.local` / `DemoBuyer@2026`
+- **Customer (Silver):** `buyer.demo@kalasetu.local` / `DemoBuyer@2026`
+- **Wholesaler (Gold, Approved):** `wholesaler.demo@kalasetu.local` / `DemoWholesaler@2026`
 - **Artisan (Varanasi):** `weaver.varanasi@kalasetu.local` / `DemoArtisan@2026`
 - **Artisan (Moradabad):** `brass.moradabad@kalasetu.local` / `DemoArtisan@2026`
 - **Admin:** `admin.demo@kalasetu.local` / `DemoAdmin@2026`

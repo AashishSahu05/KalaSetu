@@ -25,7 +25,15 @@ export async function GET(req: Request) {
           },
         },
         product: { select: { slug: true, title: true, imageUrl: true } },
-        order: { select: { orderNumber: true, qualityInspectionStatus: true } },
+        order: {
+          select: {
+            orderNumber: true,
+            qualityInspectionStatus: true,
+            rawMaterialBatch: {
+              select: { batchCode: true, originTrace: true, qualityGrade: true },
+            },
+          },
+        },
       },
     });
     if (!passport) {
@@ -38,7 +46,14 @@ export async function GET(req: Request) {
     take: 12,
     include: {
       artisan: {
-        select: { slug: true, displayName: true, district: true, verificationStatus: true, isDemo: true },
+        select: {
+          slug: true,
+          displayName: true,
+          district: true,
+          craftSpecialization: true,
+          verificationStatus: true,
+          isDemo: true,
+        },
       },
     },
     orderBy: { createdAt: "desc" },
@@ -72,6 +87,29 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Artisan profile required to issue Craft Passport" }, { status: 403 });
   }
 
+  if (parsed.data.orderId) {
+    const order = await prisma.order.findUnique({
+      where: { id: parsed.data.orderId },
+      include: { craftPassport: true },
+    });
+    if (!order || (auth.user.role !== UserRole.ADMIN && order.artisanId !== artisanId)) {
+      return NextResponse.json({ error: "Order not found for this workshop" }, { status: 404 });
+    }
+    if (order.craftPassport) {
+      return NextResponse.json(
+        { error: "A Craft Passport has already been issued for this order." },
+        { status: 409 }
+      );
+    }
+  }
+
+  if (parsed.data.productId) {
+    const prod = await prisma.product.findUnique({ where: { id: parsed.data.productId } });
+    if (!prod || (auth.user.role !== UserRole.ADMIN && prod.artisanId !== artisanId)) {
+      return NextResponse.json({ error: "Product not found for this workshop" }, { status: 404 });
+    }
+  }
+
   const artisan = await prisma.artisanProfile.findUniqueOrThrow({ where: { id: artisanId } });
 
   const passport = await prisma.digitalCraftPassport.create({
@@ -84,7 +122,7 @@ export async function POST(req: Request) {
       district: artisan.district,
       rawMaterialOrigin: parsed.data.rawMaterialOrigin.trim(),
       giStatusNote: parsed.data.giStatusNote.trim(),
-      isOfficialGiCertified: false, // Explicitly distinct from official GI Registry certification
+      isOfficialGiCertified: false,
       qualityInspectionSummary: parsed.data.qualityInspectionSummary.trim(),
       isDemo: artisan.isDemo,
     },

@@ -54,10 +54,11 @@ export function SiteHeader({
   const navLinks = [
     { href: "/artisans", label: t.nav.discoverArtisans },
     { href: "/crafts", label: t.nav.exploreCrafts },
-    { href: "/commission", label: t.nav.commission },
-    { href: "/business-orders", label: t.nav.businessOrders },
-    { href: "/collective-buying", label: "Collective Pools", icon: Users },
-    { href: "/craft-intelligence", label: t.nav.craftIntelligence, icon: Sparkles },
+    { href: "/commission", label: "Custom" },
+    { href: "/business-orders", label: "Wholesale" },
+    { href: "/collective-buying", label: "Pools", icon: Users },
+    { href: "/raw-materials", label: "Materials" },
+    { href: "/craft-intelligence", label: "Craft AI", icon: Sparkles },
   ];
 
   async function handleLogout() {

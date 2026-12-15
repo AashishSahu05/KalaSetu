@@ -19,6 +19,10 @@ npm test
 npx tsc --noEmit
 npm run build
 
+# Run full Playwright visual + 4-role E2E test suite (against running server on 3102)
+npx next start -p 3102 &
+npm run test:e2e
+
 # Start marketplace locally (port 3000)
 npm run dev
 ```

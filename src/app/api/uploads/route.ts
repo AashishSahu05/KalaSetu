@@ -12,6 +12,23 @@ const ALLOWED_TYPES: Record<string, string> = {
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 
+function hasValidImageMagicBytes(buf: Buffer, ext: string): boolean {
+  if (buf.length < 12) return false;
+  if (ext === "png") {
+    return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  }
+  if (ext === "jpg") {
+    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (ext === "webp") {
+    return (
+      buf.subarray(0, 4).toString("ascii") === "RIFF" &&
+      buf.subarray(8, 12).toString("ascii") === "WEBP"
+    );
+  }
+  return false;
+}
+
 export async function POST(req: Request) {
   const auth = await requireAuth();
   if (!auth.user) {
@@ -35,14 +52,18 @@ export async function POST(req: Request) {
     }
 
     if (file.size > MAX_BYTES) {
-      return NextResponse.json(
-        { error: "Image exceeds 5 MB limit." },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Image exceeds 5 MB limit." }, { status: 400 });
     }
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
+
+    if (!hasValidImageMagicBytes(buffer, ext)) {
+      return NextResponse.json(
+        { error: "Invalid image signature. Please upload a valid PNG, JPG, or WEBP image." },
+        { status: 400 }
+      );
+    }
 
     const uploadDir = path.join(process.cwd(), "public", "uploads");
     await mkdir(uploadDir, { recursive: true });

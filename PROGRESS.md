@@ -14,5 +14,7 @@
   - Implemented Fair Price Floor Calculator (`/fair-pricing`), QR Digital Craft Passport (`/craft-passport`) with regional GI disclosures distinct from official certification, and updated Craft Intelligence proxy to `KALASETU_AI_API_URL=http://127.0.0.1:8008`.
 - **Phase 5 — Financial Sandbox & Logistics:**
   - Implemented sandbox financing workflows (raw material assistance, early payment eligibility, wholesaler BNPL demo) and doorstep pickup/packaging scheduling (`/api/logistics/pickups`).
-- **Phase 6 — Advanced Artisan Capabilities:**
-  - Added Hindi/English voice-assisted product listing, inventory management, DB-backed demand signals, AI Khaka motif brief planner, and commercial design licensing with separate royalty tracking (`/api/licensing`).
+- **Phase 6 — Advanced Artisan Capabilities & Final Hardening:**
+  - Added Hindi/English voice-assisted product listing, inventory management, DB-backed demand signals (with explicit sample-data disclaimer), AI Khaka motif brief planner, and commercial design licensing with separate royalty tracking (`/api/licensing`).
+  - Added Raw Material Marketplace & Batch Traceability (`/raw-materials`, `/api/raw-materials`), Wholesaler Approval Registry (`/api/admin/wholesalers/[id]`), strict participant/ownership checks on disputes, pickups, licensing, quotations, and passports, PNG/JPEG/WEBP magic-byte upload validation, and 15-second duplicate-order protection.
+  - Verified 14 desktop (`1440x900`) and mobile (`390x844`) layouts + 3 role portals with headless Chrome Playwright (`0` broken images, `0` horizontal overflow, `0` console/HTTP errors) and full 4-role E2E commercial journeys. See `AUDIT_MATRIX.md`.

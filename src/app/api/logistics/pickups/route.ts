@@ -53,6 +53,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
   }
 
+  const isAllowed =
+    auth.user.role === UserRole.ADMIN ||
+    order.buyerId === auth.user.id ||
+    auth.user.artisanProfile?.id === order.artisanId;
+
+  if (!isAllowed) {
+    return NextResponse.json({ error: "Forbidden: not a participant on this order." }, { status: 403 });
+  }
+
   const pickup = await prisma.pickupRequest.create({
     data: {
       trackingNumber: generateReferenceCode("PKP"),
@@ -84,8 +93,22 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Invalid pickup status update" }, { status: 400 });
   }
 
-  const updated = await prisma.pickupRequest.update({
+  const existing = await prisma.pickupRequest.findUnique({
     where: { id: parsed.data.pickupId },
+  });
+  if (!existing) {
+    return NextResponse.json({ error: "Pickup request not found" }, { status: 404 });
+  }
+
+  if (
+    auth.user.role !== UserRole.ADMIN &&
+    existing.artisanId !== auth.user.artisanProfile?.id
+  ) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const updated = await prisma.pickupRequest.update({
+    where: { id: existing.id },
     data: { status: parsed.data.status },
   });
 

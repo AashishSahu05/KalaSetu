@@ -57,6 +57,11 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/raw-materials" className="hover:text-[#C59B45]">
+                  Raw Material Marketplace
+                </Link>
+              </li>
+              <li>
                 <Link href="/rfq" className="hover:text-[#C59B45]">
                   Request for Quotation
                 </Link>

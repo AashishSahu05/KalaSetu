@@ -44,6 +44,7 @@ async function main() {
     where: { email: "wholesaler.demo@kalasetu.local" },
     update: {
       role: UserRole.WHOLESALER,
+      wholesalerStatus: "APPROVED",
       loyaltyTier: LoyaltyTier.GOLD,
       loyaltyPoints: 1850,
       lifetimeSpendInr: 145000,
@@ -55,6 +56,7 @@ async function main() {
       email: "wholesaler.demo@kalasetu.local",
       passwordHash: wholesalerHash,
       role: UserRole.WHOLESALER,
+      wholesalerStatus: "APPROVED",
       phone: "+91-90000-00002",
       organizationName: "Veyronix Hospitality & Craft Exports (Demo)",
       businessLicenseOrGst: "09DEMO0000A1Z5",
@@ -156,8 +158,8 @@ async function main() {
           leadTimeDays: 7,
           materials: ["Silk Blend", "Tested Zari"],
           customizable: true,
-          imageUrl: "/images/crafts/banarasi-silk.jpg",
-          galleryUrls: ["/images/crafts/banarasi-silk.jpg", "/images/crafts/banarasi-brocade.jpg"],
+          imageUrl: "/images/crafts/banarasi-brocade.jpg",
+          galleryUrls: ["/images/crafts/banarasi-brocade.jpg", "/images/crafts/hero-weaving.jpg"],
           giClusterTag: "Varanasi Brocades Region (Demo)",
         },
       ],
@@ -720,7 +722,80 @@ async function main() {
     });
   }
 
-  console.log("Seed complete: real craft photography, wholesaler demo, collective pool, passport & license ready.");
+  await seedRawMaterials(demoWholesaler.id);
+  console.log("Seed complete: real craft photography, wholesaler demo, raw materials, collective pool, passport & license ready.");
+}
+
+async function seedRawMaterials(demoWholesalerId: string) {
+  const sup1 = await prisma.rawMaterialSupplier.upsert({
+    where: { supplierCode: "SUP-DEMO-VNS-01" },
+    update: {},
+    create: {
+      supplierCode: "SUP-DEMO-VNS-01",
+      name: "Kashi Silk & Zari Yarn Depot (Sample Supplier)",
+      district: "Varanasi",
+      specialty: "Mulberry Katan Silk & Tested Zari",
+      contactInfo: "Madanpura Yarn Cluster, Varanasi (Demo)",
+      verifiedCluster: true,
+      isDemo: true,
+      listings: {
+        create: {
+          title: "20/22 Denier Mulberry Katan Silk Warp Yarn",
+          materialGrade: "Grade-A Twisted Silk",
+          unit: "kg",
+          pricePerUnitInr: 5800,
+          availableUnits: 120,
+          originRegion: "Varanasi Silk Cluster, UP",
+          description: "Degummed mulberry warp yarn suitable for kadhua and jangla pit-loom weaving.",
+          isDemo: true,
+        },
+      },
+    },
+    include: { listings: true },
+  });
+
+  await prisma.rawMaterialSupplier.upsert({
+    where: { supplierCode: "SUP-DEMO-MRD-02" },
+    update: {},
+    create: {
+      supplierCode: "SUP-DEMO-MRD-02",
+      name: "Ramganga Brass Ingot & Tin Collective (Sample Supplier)",
+      district: "Moradabad",
+      specialty: "70/30 Cartridge Brass & Food-Safe Kalai Tin",
+      contactInfo: "Peetal Nagri Foundry Zone, Moradabad (Demo)",
+      verifiedCluster: true,
+      isDemo: true,
+      listings: {
+        create: {
+          title: "Lead-Free 70/30 Brass Casting Ingots",
+          materialGrade: "IS-410 Brass Assay",
+          unit: "kg",
+          pricePerUnitInr: 680,
+          availableUnits: 850,
+          originRegion: "Moradabad Metal Cluster, UP",
+          description: "Spectrometer-checked brass ingots for sand-cast hospitality tableware.",
+          isDemo: true,
+        },
+      },
+    },
+  });
+
+  if (sup1.listings[0]) {
+    await prisma.rawMaterialBatch.upsert({
+      where: { batchCode: "RMB-DEMO-0001" },
+      update: {},
+      create: {
+        batchCode: "RMB-DEMO-0001",
+        listingId: sup1.listings[0].id,
+        buyerUserId: demoWholesalerId,
+        quantityUnits: 10,
+        totalCostInr: 58000,
+        qualityGrade: "Grade-A Twisted Silk",
+        originTrace: "Varanasi Silk Cluster, UP · Kashi Silk & Zari Yarn Depot (SUP-DEMO-VNS-01)",
+        status: "ALLOCATED_SANDBOX",
+      },
+    });
+  }
 }
 
 main()

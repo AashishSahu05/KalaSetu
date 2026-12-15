@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, AlertTriangle, Layers } from "lucide-react";
+import { ShieldCheck, AlertTriangle, Building2, CreditCard, Layers } from "lucide-react";
 import { FUTURE_INTELLIGENCE_MODULES } from "@/lib/future-modules";
+import { formatInr } from "@/lib/utils";
 import { VerificationBadge } from "./artisan-card";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -11,7 +12,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 
 export function AdminDashboardClient({
   artisans,
+  wholesalers,
   disputes,
+  financingApps,
   counts,
 }: {
   artisans: Array<{
@@ -23,6 +26,14 @@ export function AdminDashboardClient({
     verificationStatus: "DEMO_SAMPLE" | "PENDING_REVIEW" | "VERIFIED";
     isDemo: boolean;
   }>;
+  wholesalers: Array<{
+    id: string;
+    name: string;
+    email: string;
+    organizationName: string | null;
+    businessLicenseOrGst: string | null;
+    wholesalerStatus: string | null;
+  }>;
   disputes: Array<{
     id: string;
     caseNumber: string;
@@ -31,6 +42,15 @@ export function AdminDashboardClient({
     status: string;
     order: { orderNumber: string };
     raisedBy: { name: string; role: string };
+  }>;
+  financingApps: Array<{
+    id: string;
+    applicationNumber: string;
+    programType: string;
+    amountInr: number;
+    eligibilityScore: string;
+    status: string;
+    applicant: { name: string; role: string };
   }>;
   counts: {
     orders: number;
@@ -44,7 +64,7 @@ export function AdminDashboardClient({
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  async function updateStatus(
+  async function updateArtisanStatus(
     artisanId: string,
     verificationStatus: "DEMO_SAMPLE" | "PENDING_REVIEW" | "VERIFIED",
     isDemo: boolean
@@ -56,9 +76,24 @@ export function AdminDashboardClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ verificationStatus, isDemo }),
       });
-      if (res.ok) {
-        router.refresh();
-      }
+      if (res.ok) router.refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function updateWholesalerStatus(
+    wholesalerId: string,
+    wholesalerStatus: "PENDING_APPROVAL" | "APPROVED" | "REJECTED"
+  ) {
+    setBusyId(wholesalerId);
+    try {
+      const res = await fetch(`/api/admin/wholesalers/${wholesalerId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ wholesalerStatus }),
+      });
+      if (res.ok) router.refresh();
     } finally {
       setBusyId(null);
     }
@@ -79,9 +114,7 @@ export function AdminDashboardClient({
           adminResolutionNote: `Admin action: marked ${status.replace(/_/g, " ")}.`,
         }),
       });
-      if (res.ok) {
-        router.refresh();
-      }
+      if (res.ok) router.refresh();
     } finally {
       setBusyId(null);
     }
@@ -94,7 +127,7 @@ export function AdminDashboardClient({
           Platform Governance
         </p>
         <h1 className="font-editorial text-4xl font-semibold text-[#163D30]">
-          Admin Verification, Disputes &amp; Operations Console
+          Admin Verification, Wholesalers, Disputes &amp; Sandbox Finance
         </h1>
       </div>
 
@@ -117,7 +150,7 @@ export function AdminDashboardClient({
         ))}
       </div>
 
-      {/* Verification Table */}
+      {/* Artisan Verification Table */}
       <Card>
         <CardHeader>
           <CardTitle className="text-2xl flex items-center gap-2">
@@ -145,7 +178,7 @@ export function AdminDashboardClient({
                   size="sm"
                   variant="outline"
                   disabled={busyId === a.id}
-                  onClick={() => updateStatus(a.id, "VERIFIED", false)}
+                  onClick={() => updateArtisanStatus(a.id, "VERIFIED", false)}
                 >
                   Mark Verified
                 </Button>
@@ -153,7 +186,7 @@ export function AdminDashboardClient({
                   size="sm"
                   variant="ghost"
                   disabled={busyId === a.id}
-                  onClick={() => updateStatus(a.id, "PENDING_REVIEW", false)}
+                  onClick={() => updateArtisanStatus(a.id, "PENDING_REVIEW", false)}
                 >
                   Pending Review
                 </Button>
@@ -161,7 +194,7 @@ export function AdminDashboardClient({
                   size="sm"
                   variant="ghost"
                   disabled={busyId === a.id}
-                  onClick={() => updateStatus(a.id, "DEMO_SAMPLE", true)}
+                  onClick={() => updateArtisanStatus(a.id, "DEMO_SAMPLE", true)}
                 >
                   Sample Demo
                 </Button>
@@ -171,57 +204,133 @@ export function AdminDashboardClient({
         </CardContent>
       </Card>
 
-      {/* Dispute & Replacement Assistance Console */}
+      {/* Wholesaler Approval Console */}
       <Card>
         <CardHeader>
           <CardTitle className="text-2xl flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-[#C59B45]" />
-            Replacement &amp; Dispute Resolution ({disputes.length})
+            <Building2 className="h-5 w-5 text-[#C59B45]" />
+            Wholesaler Approval Registry ({wholesalers.length})
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          {disputes.length === 0 ? (
-            <p className="text-sm text-[#52615B]">No open replacement or dispute cases.</p>
-          ) : (
-            disputes.map((d) => (
-              <div
-                key={d.id}
-                className="rounded-lg border border-[#DFD5BE] bg-[#FAF7EF] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
+          {wholesalers.map((w) => (
+            <div
+              key={w.id}
+              className="rounded-lg border border-[#DFD5BE] bg-[#FAF7EF] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+            >
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-sm text-[#163D30]">
+                    {w.organizationName || w.name}
+                  </span>
+                  <Badge variant={w.wholesalerStatus === "APPROVED" ? "verified" : "gold"}>
+                    {w.wholesalerStatus || "APPROVED"}
+                  </Badge>
+                </div>
+                <p className="text-[#52615B]">
+                  {w.email} · GST/Reg: {w.businessLicenseOrGst || "Not provided"}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busyId === w.id}
+                  onClick={() => updateWholesalerStatus(w.id, "APPROVED")}
+                >
+                  Approve Wholesaler
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={busyId === w.id}
+                  onClick={() => updateWholesalerStatus(w.id, "REJECTED")}
+                >
+                  Reject
+                </Button>
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      {/* Dispute & Sandbox Financing Monitoring */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-[#C59B45]" />
+              Replacement &amp; Dispute Resolution ({disputes.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {disputes.length === 0 ? (
+              <p className="text-sm text-[#52615B]">No open replacement or dispute cases.</p>
+            ) : (
+              disputes.map((d) => (
+                <div
+                  key={d.id}
+                  className="rounded-lg border border-[#DFD5BE] bg-[#FAF7EF] p-4 space-y-2 text-xs"
+                >
+                  <div className="flex items-center justify-between">
                     <span className="font-mono font-semibold text-[#163D30]">{d.caseNumber}</span>
                     <Badge variant="outline">{d.status}</Badge>
-                    <span className="text-[#52615B]">Order {d.order.orderNumber}</span>
                   </div>
                   <p className="text-[#1A2420]">{d.reason}</p>
                   <p className="text-[#52615B]">
-                    Raised by {d.raisedBy.name} ({d.raisedBy.role}) · Requested:{" "}
-                    {d.requestedResolution}
+                    Order {d.order.orderNumber} · {d.raisedBy.name} ({d.raisedBy.role})
+                  </p>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busyId === d.id}
+                      onClick={() => resolveDispute(d.id, "REPLACEMENT_APPROVED")}
+                    >
+                      Approve Replacement
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={busyId === d.id}
+                      onClick={() => resolveDispute(d.id, "RESOLVED")}
+                    >
+                      Resolve
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl flex items-center gap-2">
+              <CreditCard className="h-5 w-5 text-[#C59B45]" />
+              Financial Sandbox Monitoring ({financingApps.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-xs">
+            {financingApps.length === 0 ? (
+              <p className="text-sm text-[#52615B]">No sandbox financing applications yet.</p>
+            ) : (
+              financingApps.map((app) => (
+                <div key={app.id} className="rounded-lg border border-[#DFD5BE] bg-[#FAF7EF] p-3.5 space-y-1">
+                  <div className="flex justify-between font-semibold text-[#163D30]">
+                    <span>
+                      {app.applicationNumber} · {app.applicant.name}
+                    </span>
+                    <span>{formatInr(app.amountInr)}</span>
+                  </div>
+                  <p className="text-[#52615B]">
+                    {app.programType} · {app.eligibilityScore} · {app.status}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busyId === d.id}
-                    onClick={() => resolveDispute(d.id, "REPLACEMENT_APPROVED")}
-                  >
-                    Approve Replacement
-                  </Button>
-                  <Button
-                    size="sm"
-                    disabled={busyId === d.id}
-                    onClick={() => resolveDispute(d.id, "RESOLVED")}
-                  >
-                    Resolve
-                  </Button>
-                </div>
-              </div>
-            ))
-          )}
-        </CardContent>
-      </Card>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Architecture Extension Registry */}
       <Card>

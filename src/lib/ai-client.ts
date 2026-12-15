@@ -64,7 +64,7 @@ export async function checkAiServiceHealth(): Promise<{
     };
   }
 
-  for (const path of ["/health", "/api/health", "/"]) {
+  for (const path of ["/health", "/api/health", "/docs", "/"]) {
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 3000);
@@ -109,7 +109,7 @@ export async function runCraftIntelligenceAnalysis(
       ? ["/api/analyze/manual", "/analyze/manual", "/api/manual-analysis", "/analyze"]
       : ["/api/analyze", "/analyze", "/api/predict", "/predict"];
 
-  const payload = {
+  const jsonPayload = {
     mode: input.mode.toLowerCase(),
     image_base64: input.imageBase64 ?? null,
     image_name: input.imageName ?? null,
@@ -128,16 +128,41 @@ export async function runCraftIntelligenceAnalysis(
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 12000);
-      const res = await fetch(`${baseUrl}${path}`, {
+
+      // Try JSON endpoint first
+      let res = await fetch(`${baseUrl}${path}`, {
         method: "POST",
         headers: {
           ...getHeaders(),
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(jsonPayload),
         signal: controller.signal,
         cache: "no-store",
       });
+
+      // If FastAPI expects multipart UploadFile (422 Unprocessable Entity on JSON), retry with FormData
+      if (res.status === 422 && input.imageBase64) {
+        const fd = new FormData();
+        const bin = Buffer.from(input.imageBase64, "base64");
+        const blob = new Blob([bin], { type: input.mimeType || "image/jpeg" });
+        fd.append("file", blob, input.imageName || "specimen.jpg");
+        fd.append("mode", input.mode.toLowerCase());
+        if (input.craftHint) fd.append("craft_hint", input.craftHint);
+        if (input.districtHint) fd.append("district_hint", input.districtHint);
+        if (input.materialNotes) fd.append("material_notes", input.materialNotes);
+        if (input.visualNotes) fd.append("visual_notes", input.visualNotes);
+        fd.append("language", input.language ?? "en");
+
+        res = await fetch(`${baseUrl}${path}`, {
+          method: "POST",
+          headers: getHeaders(),
+          body: fd,
+          signal: controller.signal,
+          cache: "no-store",
+        });
+      }
+
       clearTimeout(timeout);
 
       if (!res.ok) {
@@ -154,7 +179,7 @@ export async function runCraftIntelligenceAnalysis(
   return buildUnavailableResult(
     input,
     true,
-    `The independent FastAPI service at ${baseUrl} did not respond on analysis endpoints. Start KalaSetu-MacroAI FastAPI or verify KALASETU_AI_API_URL.`
+    `The independent FastAPI service at ${baseUrl} did not respond on analysis endpoints. Start KalaSetu-MacroAI FastAPI on port 8008 or verify KALASETU_AI_API_URL.`
   );
 }
 

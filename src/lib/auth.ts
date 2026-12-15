@@ -110,6 +110,7 @@ export async function getCurrentUser() {
       phone: true,
       organizationName: true,
       businessLicenseOrGst: true,
+      wholesalerStatus: true,
       preferredLang: true,
       loyaltyTier: true,
       loyaltyPoints: true,

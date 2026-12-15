@@ -57,6 +57,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
   }
 
+  const isParticipant =
+    auth.user.role === UserRole.ADMIN ||
+    order.buyerId === auth.user.id ||
+    auth.user.artisanProfile?.id === order.artisanId;
+
+  if (!isParticipant) {
+    return NextResponse.json(
+      { error: "Forbidden: you may only raise a dispute for your own order." },
+      { status: 403 }
+    );
+  }
+
   const dispute = await prisma.disputeCase.create({
     data: {
       caseNumber: generateReferenceCode("DSP"),

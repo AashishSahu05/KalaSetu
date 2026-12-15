@@ -47,17 +47,49 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
+  if (
+    auth.user.role === UserRole.WHOLESALER &&
+    auth.user.wholesalerStatus === "REJECTED"
+  ) {
+    return NextResponse.json(
+      { error: "Wholesaler account is not approved for capacity reservation." },
+      { status: 403 }
+    );
+  }
+
   const parsed = allocationSchema.safeParse(await req.json());
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid allocation payload" }, { status: 400 });
   }
 
-  const rfq = await prisma.bulkRfq.findUnique({ where: { id: parsed.data.bulkRfqId } });
+  const [rfq, artisan, existingReserved] = await Promise.all([
+    prisma.bulkRfq.findUnique({ where: { id: parsed.data.bulkRfqId } }),
+    prisma.artisanProfile.findUnique({ where: { id: parsed.data.artisanId } }),
+    prisma.wholesalerAllocation.aggregate({
+      where: { artisanId: parsed.data.artisanId, status: "RESERVED" },
+      _sum: { reservedCapacityUnits: true },
+    }),
+  ]);
+
   if (!rfq) {
     return NextResponse.json({ error: "RFQ not found" }, { status: 404 });
   }
+  if (!artisan) {
+    return NextResponse.json({ error: "Artisan workshop not found" }, { status: 404 });
+  }
   if (auth.user.role !== UserRole.ADMIN && rfq.buyerId !== auth.user.id) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const alreadyReserved = existingReserved._sum.reservedCapacityUnits ?? 0;
+  const remaining = Math.max(0, artisan.monthlyCapacityUnits - alreadyReserved);
+  if (parsed.data.reservedCapacityUnits > remaining) {
+    return NextResponse.json(
+      {
+        error: `Exceeds remaining monthly capacity (${remaining} of ${artisan.monthlyCapacityUnits} units available).`,
+      },
+      { status: 409 }
+    );
   }
 
   const allocation = await prisma.wholesalerAllocation.create({

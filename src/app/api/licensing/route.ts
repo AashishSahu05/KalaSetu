@@ -92,6 +92,15 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Design license not found" }, { status: 404 });
   }
 
+  const isAllowed =
+    auth.user.role === UserRole.ADMIN ||
+    existing.licenseeId === auth.user.id ||
+    auth.user.artisanProfile?.id === existing.artisanId;
+
+  if (!isAllowed) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   const royaltyIncrement = Math.round(
     (parsed.data.unitsSoldInBatch *
       parsed.data.unitRetailValueInr *
