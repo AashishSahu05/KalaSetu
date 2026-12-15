@@ -23,6 +23,10 @@ npm run build
 npx next start -p 3102 &
 npm run test:e2e
 
+# Run live Macro AI 8008 Playwright verification (requires KalaSetu-MacroAI running on 127.0.0.1:8008)
+npx next start -p 3103 &
+node tests/e2e-live-ai.mjs
+
 # Start marketplace locally (port 3000)
 npm run dev
 ```

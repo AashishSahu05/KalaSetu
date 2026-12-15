@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { signSessionToken, verifySessionToken } from "../src/lib/auth";
 import { getDictionary } from "../src/lib/i18n";
-import { checkAiServiceHealth, runCraftIntelligenceAnalysis } from "../src/lib/ai-client";
+import { checkAiServiceHealth, runCraftIntelligenceAnalysis, askMacroAssistant } from "../src/lib/ai-client";
 import { formatInr, generateReferenceCode } from "../src/lib/utils";
 import { calculateFairPriceFloor } from "../src/lib/fair-pricing";
 import { computeLoyaltyTier, getLoyaltyBenefits } from "../src/lib/loyalty";
@@ -35,9 +35,11 @@ test("AI client handles unreachable FastAPI service gracefully without fabricati
   try {
     const res = await runCraftIntelligenceAnalysis({
       mode: "MANUAL",
-      craftHint: "Banarasi Silk & Zari Brocade",
-      districtHint: "Varanasi",
-      materialNotes: "Katan silk",
+      categoryId: "silk_and_zari_sarees",
+      claimedDistrict: "Varanasi",
+      imageBase64: "iVBORw0KGgo=",
+      imageName: "test.png",
+      mimeType: "image/png",
     });
     assert.equal(res.serviceStatus, "UNAVAILABLE_FALLBACK");
     assert.equal(res.craftPrediction, null);
@@ -96,35 +98,65 @@ test("INR currency formatting and reference code generation work", () => {
   assert.match(code, /^CUST-\d{4}-/);
 });
 
-test("AI client connects to FastAPI-compatible HTTP service and handles JSON + multipart fallback", async () => {
+test("AI client connects to FastAPI /analyze-multi and /assistant endpoints", async () => {
   const originalFetch = globalThis.fetch;
   const previousUrl = process.env.KALASETU_AI_API_URL;
   process.env.KALASETU_AI_API_URL = "http://127.0.0.1:8008";
-  let sawMultipart = false;
+  let sawAnalyzeMulti = false;
 
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url.endsWith("/health")) {
-      return new Response(JSON.stringify({ status: "ok" }), {
+      return new Response(JSON.stringify({ status: "ok", districts_loaded: 75 }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       });
     }
-    if (url.endsWith("/api/analyze")) {
-      if (typeof init?.body === "string") {
-        // Simulate FastAPI UploadFile expecting multipart FormData (422 on JSON)
-        return new Response(JSON.stringify({ detail: "Expected multipart file" }), { status: 422 });
-      }
-      sawMultipart = true;
+    if (url.endsWith("/analyze-multi")) {
+      sawAnalyzeMulti = init?.body instanceof FormData;
       return new Response(
         JSON.stringify({
-          craft_prediction: "Banarasi Silk & Zari Brocade",
-          district_prediction: "Varanasi",
-          confidence_score: 0.91,
-          summary: "Detected kadhua floral weave structure.",
-          visual_evidence: ["Dense silk warp", "Metallic zari weft"],
-          image_quality_feedback: ["Good lighting and sharp weave focus."],
-          adaption_reasoning: "Motif symmetry aligns with Varanasi kadhua pit-loom craft.",
+          resolved_category_id: "silk_and_zari_sarees",
+          category_display_name: "Silk & Zari Sarees (Banarasi, Lalitpur)",
+          model_capability_tier: "experimental_feasibility_only",
+          product_recognition: {
+            prediction: "silk_and_zari_sarees",
+            confidence: 0.91,
+            top_k: [{ category_id: "silk_and_zari_sarees", probability: 0.91 }],
+          },
+          associated_odop_districts: [
+            { district_code: "UP-75", district: "Varanasi", odop_products: ["Banarasi Silk Sarees"] },
+          ],
+          visual_manufacturing_assessment: {
+            prediction: "uncertain",
+            abstained: true,
+            visual_cues: ["Dense silk warp", "Metallic zari weft"],
+          },
+          cv_analysis_by_angle: {
+            front: { sufficient_clarity: true, features: { laplacian_clarity: 2800 } },
+          },
+          adaption_multimodal_inference: {
+            executed: true,
+            parsed: {
+              model: "qwen3.8-27b",
+              parsed_json: {
+                product_family: "Banarasi silk brocade",
+                detected_material: "Mulberry silk with zari",
+                visual_assessment: "abstain",
+                confidence: 0.55,
+              },
+            },
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    if (url.endsWith("/assistant")) {
+      return new Response(
+        JSON.stringify({
+          answer: "Check reverse zari floats for kadhua interlock.",
+          source_mode: "local_grounded_knowledge",
+          citations: [{ district_code: "UP-75", district: "Varanasi", odop_product: "Banarasi Silk" }],
         }),
         { status: 200, headers: { "Content-Type": "application/json" } }
       );
@@ -142,12 +174,20 @@ test("AI client connects to FastAPI-compatible HTTP service and handles JSON + m
       imageName: "brocade.png",
       mimeType: "image/png",
     });
-    assert.equal(sawMultipart, true);
+    assert.equal(sawAnalyzeMulti, true);
     assert.equal(analysis.serviceStatus, "LIVE");
-    assert.equal(analysis.craftPrediction, "Banarasi Silk & Zari Brocade");
+    assert.equal(analysis.craftPrediction, "Silk & Zari Sarees (Banarasi, Lalitpur)");
     assert.equal(analysis.districtPrediction, "Varanasi");
     assert.equal(analysis.confidenceScore, 0.91);
     assert.equal(analysis.visualEvidence.length, 2);
+
+    const assistantReply = await askMacroAssistant({
+      question: "What should I check on the reverse?",
+      category_id: "silk_and_zari_sarees",
+      language: "en",
+    });
+    assert.equal(assistantReply.ok, true);
+    assert.match(assistantReply.answer, /kadhua/);
   } finally {
     globalThis.fetch = originalFetch;
     if (previousUrl === undefined) delete process.env.KALASETU_AI_API_URL;

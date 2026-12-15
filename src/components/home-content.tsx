@@ -115,7 +115,10 @@ export function HomeContent({
                   className="text-[#E6D5AD] hover:bg-[#FAF7EF]/10 hover:text-[#FAF7EF]"
                   asChild
                 >
-                  <Link href="/business-orders">Wholesaler Sourcing</Link>
+                  <Link href="/craft-intelligence">
+                    <Sparkles className="h-4 w-4 text-[#C59B45]" />
+                    Craft Intelligence
+                  </Link>
                 </Button>
               </div>
             </div>
@@ -539,8 +542,8 @@ export function HomeContent({
                 and Manual screening tools, complete with visual evidence and transparent
                 uncertainty guidance.
               </p>
-              <Button variant="outline" asChild>
-                <Link href="/craft-intelligence">Open Craft Intelligence</Link>
+              <Button variant="gold" asChild>
+                <Link href="/craft-intelligence">Open Craft Intelligence Studio</Link>
               </Button>
             </CardContent>
           </Card>

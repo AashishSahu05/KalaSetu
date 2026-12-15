@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Hammer, MapPin, QrCode, Store } from "lucide-react";
+import { ArrowLeft, Hammer, MapPin, QrCode, Sparkles, Store } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { formatInr } from "@/lib/utils";
@@ -150,6 +150,26 @@ export default async function ProductDetailPage({
               </Button>
             </div>
           )}
+
+          <div className="rounded-xl border border-[#C59B45]/55 bg-[#F1EAD8] p-4 flex items-center justify-between gap-4">
+            <div className="text-xs space-y-0.5">
+              <p className="font-semibold text-[#163D30] flex items-center gap-1.5">
+                <Sparkles className="h-4 w-4 text-[#C59B45]" />
+                Screen With Macro Craft Intelligence
+              </p>
+              <p className="text-[#6D4F12]">
+                Inspect ODOP category, CV weave/glaze evidence, and Adaption craft guidance for this
+                piece.
+              </p>
+            </div>
+            <Button size="sm" variant="gold" asChild>
+              <Link
+                href={`/craft-intelligence?sample=${encodeURIComponent(product.imageUrl)}&craft=${encodeURIComponent(product.craftType)}&district=${encodeURIComponent(product.district)}`}
+              >
+                Screen Piece
+              </Link>
+            </Button>
+          </div>
 
           {product.customizable && (
             <div className="rounded-xl border border-[#C59B45]/45 bg-[#FFFDF8] p-4 flex items-center justify-between gap-4">

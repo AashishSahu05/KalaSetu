@@ -423,6 +423,12 @@ export function WholesalerDashboardClient({ data }: { data: WholesalerDashboardD
           <Button size="sm" asChild>
             <Link href="/rfq">New Bulk RFQ</Link>
           </Button>
+          <Button variant="gold" size="sm" asChild>
+            <Link href="/craft-intelligence">
+              <Sparkles className="h-3.5 w-3.5" />
+              Craft Intelligence Screening
+            </Link>
+          </Button>
           <Button variant="outline" size="sm" asChild>
             <Link href="/collective-buying">Collective Pools</Link>
           </Button>

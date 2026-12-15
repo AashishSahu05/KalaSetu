@@ -28,12 +28,13 @@
 | Doorstep Pickup & Packaging Logistics | Implemented | `/api/logistics/pickups` | Strict order/artisan ownership enforcement |
 | Voice Listing, Inventory, AI Khaka & Design Royalties | Implemented | `/api/artisan/inventory`, `/api/licensing` | Royalties (`accruedRoyaltySandboxInr`) tracked separately from craft wages |
 | Admin Verification, Wholesaler Approval & Dispute Console | Implemented | `/api/admin/artisans/[id]`, `/api/admin/wholesalers/[id]`, `/api/disputes` | Full governance over workshops, wholesalers, disputes & sandbox finance |
-| Craft Intelligence (`KALASETU_AI_API_URL=http://127.0.0.1:8008`) | Integrated (Server Proxy) | `/api/ai/health`, `/api/ai/analyze`, `src/lib/ai-client.ts` | Supports JSON + multipart `UploadFile`; graceful fallback when port `8008` is offline |
+| Craft Intelligence (`KALASETU_AI_API_URL=http://127.0.0.1:8008`) | Implemented & Verified Live | `/api/ai/health`, `/api/ai/taxonomy`, `/api/ai/analyze`, `/api/ai/assistant`, `src/lib/ai-client.ts` | Live Auto & Manual multi-angle inference (`88.7%` Chikankari, Banarasi Silk & Zari), Sobel CV Edge Map overlay, `Adaption Live (qwen3.8-27b)`, `adaption_rag_live` assistant, crop/rotate/zoom, and PostgreSQL persistence verified with Playwright |
 
 ---
 
-## 2. Known Limitations & External Dependencies
-1. **External Macro AI (`127.0.0.1:8008`):** `KalaSetu-MacroAI` was not running during the automated verification run, so `/api/ai/analyze` exercised its `UNAVAILABLE_FALLBACK` path live, while live JSON/health parsing was verified in `tests/core.test.ts` using an ephemeral local HTTP server.
-2. **Browser Speech Recognition:** Hindi/English voice listing uses the Web Speech API (`SpeechRecognition`) where supported by the browser, with a text-phrase parser fallback for headless or unsupported browsers.
-3. **Sandbox Financial Rails:** All advances, settlements, BNPL limits, early payment requests, and royalties are local database ledger entries only (`isSandbox: true`).
-4. **Demonstration Imagery & Sample Profiles:** Seeded artisans and suppliers carry explicit `DEMO_SAMPLE` / `Sample` badges until real workshops complete verification.
+## 2. Known Limitations & Remaining Constraints
+1. **Experimental Specialist Tiers:** Several craft categories in `KalaSetu-MacroAI` remain `experimental_feasibility_only`, so `visual_manufacturing_assessment` intentionally abstains (`uncertain`) rather than issuing unverified handmade claims.
+2. **Paid Credit Guard:** `KalaSetu-MacroAI` runs with `allow_paid_operations: false`, protecting against unapproved paid API charges while still serving local classifiers, CV overlays, grounded ODOP knowledge, and cached/free Adaption reasoning.
+3. **Browser Speech Recognition:** Hindi/English voice listing uses the Web Speech API (`SpeechRecognition`) where supported by the browser, with a text-phrase parser fallback for headless or unsupported browsers.
+4. **Sandbox Financial Rails:** All advances, settlements, BNPL limits, early payment requests, and royalties are local database ledger entries only (`isSandbox: true`).
+5. **Demonstration Imagery & Sample Profiles:** Seeded artisans and suppliers carry explicit `DEMO_SAMPLE` / `Sample` badges until real workshops complete verification.

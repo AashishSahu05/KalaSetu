@@ -26,4 +26,8 @@
 - **Discovery & Commerce:** `/api/artisans`, `/api/products`, `/api/artisan/inventory`, `/api/wishlist`, `/api/cart`, `/api/saved-artisans`, `/api/uploads`
 - **Custom & Bulk Workflows:** `/api/custom-requests`, `/api/rfqs`, `/api/quotations`, `/api/quotations/[id]/accept`, `/api/orders`, `/api/orders/[id]`, `/api/milestones/[id]`, `/api/payments/sandbox`, `/api/reviews`
 - **Wholesaler, Collective, Trust & Sandbox Finance:** `/api/wholesaler/allocations`, `/api/wholesaler/contracts`, `/api/wholesaler/resale`, `/api/collective-pools`, `/api/passports`, `/api/disputes`, `/api/invoices/[orderId]`, `/api/financing`, `/api/logistics/pickups`, `/api/licensing`
-- **Craft Intelligence Proxy:** `/api/ai/health`, `/api/ai/analyze`
+- **Craft Intelligence Proxy (Live `KalaSetu-MacroAI` on `http://127.0.0.1:8008`):**
+  - `GET /api/ai/health` → FastAPI `/health` (75 districts, 22 ODOP categories, specialist & Adaption status)
+  - `GET /api/ai/taxonomy` → FastAPI `/taxonomy/categories` + `/taxonomy/districts`
+  - `GET/POST/DELETE /api/ai/analyze` → FastAPI `POST /analyze-multi` (`multipart/form-data`: `front_file`, `reverse_file`, `macro_file`, `claimed_district`, `category_id`, `call_remote_vlm`, `blind_vlm`) + PostgreSQL `CraftIntelligenceReport` persistence
+  - `POST /api/ai/assistant` → FastAPI `POST /assistant` (contextual craft assistant grounded in `analysis_context` + Adaption RAG)

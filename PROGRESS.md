@@ -14,7 +14,9 @@
   - Implemented Fair Price Floor Calculator (`/fair-pricing`), QR Digital Craft Passport (`/craft-passport`) with regional GI disclosures distinct from official certification, and updated Craft Intelligence proxy to `KALASETU_AI_API_URL=http://127.0.0.1:8008`.
 - **Phase 5 — Financial Sandbox & Logistics:**
   - Implemented sandbox financing workflows (raw material assistance, early payment eligibility, wholesaler BNPL demo) and doorstep pickup/packaging scheduling (`/api/logistics/pickups`).
-- **Phase 6 — Advanced Artisan Capabilities & Final Hardening:**
-  - Added Hindi/English voice-assisted product listing, inventory management, DB-backed demand signals (with explicit sample-data disclaimer), AI Khaka motif brief planner, and commercial design licensing with separate royalty tracking (`/api/licensing`).
-  - Added Raw Material Marketplace & Batch Traceability (`/raw-materials`, `/api/raw-materials`), Wholesaler Approval Registry (`/api/admin/wholesalers/[id]`), strict participant/ownership checks on disputes, pickups, licensing, quotations, and passports, PNG/JPEG/WEBP magic-byte upload validation, and 15-second duplicate-order protection.
-  - Verified 14 desktop (`1440x900`) and mobile (`390x844`) layouts + 3 role portals with headless Chrome Playwright (`0` broken images, `0` horizontal overflow, `0` console/HTTP errors) and full 4-role E2E commercial journeys. See `AUDIT_MATRIX.md`.
+- **Priority Phase — Live Macro AI (`http://127.0.0.1:8008`) & Full Studio Integration:**
+  - Inspected `KalaSetu-MacroAI` OpenAPI schema (`/health`, `/taxonomy/categories`, `/taxonomy/districts`, `/analyze-multi`, `/assistant`) without modifying that repository.
+  - Built `/api/ai/taxonomy`, `/api/ai/assistant`, and upgraded `/api/ai/analyze` + `src/lib/ai-client.ts` to proxy multipart multi-angle images (`front_file`, `reverse_file`, `macro_file`), Adaption multimodal VLM reasoning, CV evidence overlays, and PostgreSQL report history.
+  - Built the full `/craft-intelligence` Studio (`src/components/craft-intelligence-client.tsx`) with Automatic AI & Manual Multi-Image modes, camera capture, rotate/center-crop/quality tools, zoomable CV Edge Map viewer, Smart Follow-Up photo prompts, 5 Epistemic Output cards, Contextual AI Assistant, downloadable HTML screening reports, and English/Hindi UI.
+  - Added prominent Craft Intelligence access on the homepage, header navigation, product detail pages (with specimen pre-load), and wholesaler portal.
+  - Verified live inference on `http://127.0.0.1:8008` via headless Chrome Playwright across desktop & mobile (`88.7%` Chikankari recognition, `Silk & Zari Sarees · Varanasi` multi-angle screening, `Adaption Live qwen3.8-27b`, `adaption_rag_live` assistant, and 7 persisted PostgreSQL reports).

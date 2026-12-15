@@ -2,39 +2,125 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { runCraftIntelligenceAnalysis } from "@/lib/ai-client";
+import {
+  CraftAnalysisUploadInput,
+  runCraftIntelligenceAnalysis,
+} from "@/lib/ai-client";
 
-const analyzeSchema = z.object({
+const jsonAnalyzeSchema = z.object({
   mode: z.enum(["AUTO", "MANUAL"]).default("AUTO"),
   imageBase64: z.string().optional(),
+  localSamplePath: z.string().optional(),
   imageName: z.string().max(200).optional(),
   mimeType: z.string().max(80).optional(),
   craftHint: z.string().max(120).optional(),
   districtHint: z.string().max(80).optional(),
-  materialNotes: z.string().max(500).optional(),
-  visualNotes: z.string().max(1000).optional(),
+  categoryId: z.string().max(120).optional(),
+  claimedDistrict: z.string().max(80).optional(),
+  callRemoteVlm: z.boolean().optional(),
   language: z.enum(["en", "hi"]).default("en"),
 });
 
+export async function GET() {
+  const reports = await prisma.craftIntelligenceReport.findMany({
+    take: 25,
+    orderBy: { createdAt: "desc" },
+  });
+  return NextResponse.json({ reports });
+}
+
+export async function DELETE(req: Request) {
+  const { searchParams } = new URL(req.url);
+  const id = searchParams.get("id");
+  if (!id) {
+    return NextResponse.json({ error: "Report id required" }, { status: 400 });
+  }
+  const user = await getCurrentUser();
+  const report = await prisma.craftIntelligenceReport.findUnique({ where: { id } });
+  if (!report) {
+    return NextResponse.json({ error: "Report not found" }, { status: 404 });
+  }
+  if (report.userId && user?.id !== report.userId && user?.role !== "ADMIN") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  await prisma.craftIntelligenceReport.delete({ where: { id } });
+  return NextResponse.json({ ok: true });
+}
+
+async function fileToUploadPart(entry: FormDataEntryValue | null) {
+  if (!(entry instanceof File) || entry.size === 0) return undefined;
+  const buf = Buffer.from(await entry.arrayBuffer());
+  return {
+    buffer: buf,
+    filename: entry.name || "craft.jpg",
+    mimeType: entry.type || "image/jpeg",
+  };
+}
+
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const parsed = analyzeSchema.safeParse(body);
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: "Invalid craft analysis payload", details: parsed.error.flatten() },
-        { status: 400 }
-      );
+    const contentType = req.headers.get("content-type") || "";
+    let input: CraftAnalysisUploadInput;
+
+    if (contentType.includes("multipart/form-data")) {
+      const fd = await req.formData();
+      const modeRaw = String(fd.get("mode") || "AUTO").toUpperCase();
+      const mode = modeRaw === "MANUAL" ? "MANUAL" : "AUTO";
+      const frontFile = await fileToUploadPart(fd.get("front_file"));
+      const reverseFile = await fileToUploadPart(fd.get("reverse_file"));
+      const macroFile = await fileToUploadPart(fd.get("macro_file"));
+      const localSamplePath = fd.get("local_sample_path")?.toString() || undefined;
+      const categoryId = fd.get("category_id")?.toString() || undefined;
+      const claimedDistrict = fd.get("claimed_district")?.toString() || undefined;
+      const callRemoteVlm = fd.get("call_remote_vlm")?.toString() !== "false";
+      const language = fd.get("language")?.toString() === "hi" ? "hi" : "en";
+
+      input = {
+        mode,
+        frontFile,
+        reverseFile,
+        macroFile,
+        localSamplePath,
+        imageName: frontFile?.filename || localSamplePath,
+        mimeType: frontFile?.mimeType,
+        categoryId,
+        claimedDistrict,
+        callRemoteVlm,
+        blindVlm: true,
+        language,
+      };
+    } else {
+      const body = await req.json();
+      const parsed = jsonAnalyzeSchema.safeParse(body);
+      if (!parsed.success) {
+        return NextResponse.json(
+          { error: "Invalid craft analysis payload", details: parsed.error.flatten() },
+          { status: 400 }
+        );
+      }
+      const d = parsed.data;
+      input = {
+        mode: d.mode,
+        imageBase64: d.imageBase64,
+        localSamplePath: d.localSamplePath,
+        imageName: d.imageName || d.localSamplePath,
+        mimeType: d.mimeType,
+        categoryId: d.categoryId || d.craftHint,
+        claimedDistrict: d.claimedDistrict || d.districtHint,
+        callRemoteVlm: d.callRemoteVlm ?? true,
+        blindVlm: true,
+        language: d.language,
+      };
     }
 
     const user = await getCurrentUser();
-    const result = await runCraftIntelligenceAnalysis(parsed.data);
+    const result = await runCraftIntelligenceAnalysis(input);
 
     const savedReport = await prisma.craftIntelligenceReport.create({
       data: {
         userId: user?.id ?? null,
         mode: result.mode,
-        imageName: parsed.data.imageName ?? null,
+        imageName: input.imageName ?? null,
         craftPrediction: result.craftPrediction,
         districtPrediction: result.districtPrediction,
         confidenceScore: result.confidenceScore,
@@ -50,6 +136,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       reportId: savedReport.id,
+      createdAt: savedReport.createdAt.toISOString(),
       result,
     });
   } catch (err) {
