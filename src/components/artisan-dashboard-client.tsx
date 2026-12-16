@@ -560,10 +560,18 @@ export function ArtisanDashboardClient({ data }: { data: ArtisanDashboardData })
           </p>
         </Card>
         </div>
-        <p className="text-[11px] text-[#52615B]">
-          Demand signals reflect current marketplace requests and sample demonstration records in
-          PostgreSQL only—not historical seasonal market volume.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#52615B]">
+          <p>
+            Demand signals reflect current marketplace requests and sample demonstration records in
+            PostgreSQL only—not historical seasonal market volume.
+          </p>
+          <Link
+            href="/demand-intelligence"
+            className="font-semibold text-[#163D30] hover:underline shrink-0"
+          >
+            Open Demand Intelligence Hub →
+          </Link>
+        </div>
       </div>
 
       {message && (

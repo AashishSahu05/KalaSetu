@@ -432,6 +432,9 @@ export function WholesalerDashboardClient({ data }: { data: WholesalerDashboardD
           <Button variant="outline" size="sm" asChild>
             <Link href="/collective-buying">Collective Pools</Link>
           </Button>
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/demand-intelligence">Demand Intelligence</Link>
+          </Button>
         </div>
       </div>
 

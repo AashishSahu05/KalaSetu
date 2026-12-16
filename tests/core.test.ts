@@ -8,6 +8,7 @@ import { calculateFairPriceFloor } from "../src/lib/fair-pricing";
 import { computeLoyaltyTier, getLoyaltyBenefits } from "../src/lib/loyalty";
 import { IMAGE_ATTRIBUTIONS } from "../src/lib/image-attributions";
 import { generateKhakaBlueprint } from "../src/lib/khaka-engine";
+import { computeClusterDemandMetrics } from "../src/lib/demand-intelligence";
 
 test("session tokens sign and verify accurately and reject tampering", () => {
   const token = signSessionToken({ userId: "user_123", role: "WHOLESALER" });
@@ -213,4 +214,39 @@ test("AI Khaka engine generates sanitized vector SVG blueprints with craft specs
   assert.match(result.svgBlueprint, /#C59B45/);
   assert.match(result.loomOrToolSpec, /Pit-loom/i);
   assert.ok(result.estimatedSamplingHours >= 4);
+});
+
+test("Demand intelligence aggregates cluster utilization and pressure accurately", () => {
+  const clusters = computeClusterDemandMetrics({
+    artisans: [
+      {
+        id: "a1",
+        craftSpecialization: "Banarasi Silk & Zari Brocade",
+        district: "Varanasi",
+        monthlyCapacityUnits: 100,
+        estimatedLeadDays: 14,
+        verificationStatus: "DEMO_SAMPLE",
+      },
+      {
+        id: "a2",
+        craftSpecialization: "Moradabad Engraved Brassware",
+        district: "Moradabad",
+        monthlyCapacityUnits: 200,
+        estimatedLeadDays: 10,
+        verificationStatus: "VERIFIED",
+      },
+    ],
+    customRequests: [{ craftType: "Banarasi Silk & Zari Brocade", district: "Varanasi", quantity: 30, unitBudgetInr: 5000 }],
+    rfqs: [{ craftType: "Banarasi Silk & Zari Brocade", district: "Varanasi", quantity: 70, unitBudgetInr: 4500 }],
+    orders: [{ craftType: "Moradabad Engraved Brassware", district: "Moradabad", quantity: 20, totalAmountInr: 20000 }],
+    pools: [],
+  });
+  const banarasi = clusters.find((c) => c.district === "Varanasi");
+  const moradabad = clusters.find((c) => c.district === "Moradabad");
+  assert.ok(banarasi && moradabad);
+  assert.equal(banarasi.totalDemandUnits, 100);
+  assert.equal(banarasi.utilizationRatio, 1);
+  assert.equal(banarasi.pressure, "HIGH_DEMAND");
+  assert.equal(moradabad.utilizationRatio, 0.1);
+  assert.equal(moradabad.pressure, "SURPLUS_CAPACITY");
 });
