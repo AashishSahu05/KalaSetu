@@ -21,7 +21,7 @@ Use this gate list before switching DNS and `PRODUCTION_STRICT_MODE="true"` for 
 
 ### Security & Media Storage
 - [ ] Reverse proxy / platform terminates TLS 1.3 and sets `X-Forwarded-Proto: https` & `X-Forwarded-Host`.
-- [ ] Persistent object storage (`STORAGE_ENDPOINT`, `STORAGE_BUCKET`, keys) configured for artisan verification & craft images (local `public/uploads/` volume is ephemeral on PaaS containers).
+- [ ] Private asset storage uses `STORAGE_DRIVER="DATABASE"` (PostgreSQL `StoredAsset` via `/api/uploads/[key]`) or private S3/Azure Blob bucket (`VERIFICATION_DOC` restricted strictly to owner/`ADMIN`).
 - [ ] Verify `AUTH` cookies carry `HttpOnly; SameSite=Lax; Secure` over HTTPS.
 - [ ] Confirm `WEBHOOK_SHARED_SECRET` set before pointing any WhatsApp/IVR webhook URLs.
 

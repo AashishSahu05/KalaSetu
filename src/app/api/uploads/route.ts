@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
-import path from "path";
-import { writeFile, mkdir } from "fs/promises";
 import { requireAuth } from "@/lib/auth";
-import { checkRateLimit, rateLimitResponse } from "@/lib/security";
+import { checkRateLimit, hasValidImageMagicBytes, rateLimitResponse } from "@/lib/security";
+import { savePrivateAsset, type AssetPurpose } from "@/lib/private-storage";
 
 const ALLOWED_TYPES: Record<string, string> = {
   "image/png": "png",
@@ -11,24 +10,14 @@ const ALLOWED_TYPES: Record<string, string> = {
   "image/webp": "webp",
 };
 
-const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_PURPOSES = new Set<AssetPurpose>([
+  "VERIFICATION_DOC",
+  "PORTFOLIO_IMAGE",
+  "REFERENCE_IMAGE",
+]);
 
-function hasValidImageMagicBytes(buf: Buffer, ext: string): boolean {
-  if (buf.length < 12) return false;
-  if (ext === "png") {
-    return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
-  }
-  if (ext === "jpg") {
-    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
-  }
-  if (ext === "webp") {
-    return (
-      buf.subarray(0, 4).toString("ascii") === "RIFF" &&
-      buf.subarray(8, 12).toString("ascii") === "WEBP"
-    );
-  }
-  return false;
-}
+// Capped below 4.5 MB to satisfy strict serverless host request limits
+const MAX_BYTES = 4_200_000;
 
 export async function POST(req: Request) {
   const auth = await requireAuth();
@@ -44,6 +33,10 @@ export async function POST(req: Request) {
   try {
     const formData = await req.formData();
     const file = formData.get("file");
+    const rawPurpose = String(formData.get("purpose") || "REFERENCE_IMAGE").toUpperCase();
+    const purpose: AssetPurpose = ALLOWED_PURPOSES.has(rawPurpose as AssetPurpose)
+      ? (rawPurpose as AssetPurpose)
+      : "REFERENCE_IMAGE";
 
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "No image file provided." }, { status: 400 });
@@ -58,28 +51,42 @@ export async function POST(req: Request) {
     }
 
     if (file.size > MAX_BYTES) {
-      return NextResponse.json({ error: "Image exceeds 5 MB limit." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Image exceeds 4.2 MB host-safe upload limit." },
+        { status: 413 }
+      );
     }
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    if (!hasValidImageMagicBytes(buffer, ext)) {
+    if (!hasValidImageMagicBytes(buffer, file.type)) {
       return NextResponse.json(
         { error: "Invalid image signature. Please upload a valid PNG, JPG, or WEBP image." },
         { status: 400 }
       );
     }
 
-    const uploadDir = path.join(process.cwd(), "public", "uploads");
-    await mkdir(uploadDir, { recursive: true });
+    const saved = await savePrivateAsset({
+      ownerId: auth.user.id,
+      purpose,
+      filename: file.name || `upload.${ext}`,
+      mimeType: file.type,
+      ext,
+      buffer,
+    });
 
-    const filename = `ref-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    await writeFile(path.join(uploadDir, filename), buffer);
-
-    return NextResponse.json({ url: `/uploads/${filename}` }, { status: 201 });
+    return NextResponse.json(
+      {
+        url: saved.url,
+        storageKey: saved.record.storageKey,
+        storageDriver: saved.record.storageDriver,
+        purpose: saved.record.purpose,
+      },
+      { status: 201 }
+    );
   } catch (err) {
-    console.error("Upload error:", err);
-    return NextResponse.json({ error: "Failed to save reference image." }, { status: 500 });
+    console.error("Private upload error:", err);
+    return NextResponse.json({ error: "Failed to persist uploaded asset." }, { status: 500 });
   }
 }

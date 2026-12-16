@@ -313,6 +313,7 @@ export function ArtisanDashboardClient({ data }: { data: ArtisanDashboardData })
     try {
       const fd = new FormData();
       fd.append("file", file);
+      fd.append("purpose", "VERIFICATION_DOC");
       const res = await fetch("/api/uploads", { method: "POST", body: fd });
       const data = await res.json();
       if (res.ok && data.url) {

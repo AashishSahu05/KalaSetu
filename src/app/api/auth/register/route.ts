@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/security";
 
-const ALLOWED_DOC_OR_IMG_URL = /^\/uploads\/ref-\d+-[a-z0-9]+\.(png|jpg|jpeg|webp)$/i;
+const ALLOWED_DOC_OR_IMG_URL = /^\/(?:api\/)?uploads\/[a-zA-Z0-9._-]+$/i;
 
 const registerSchema = z.object({
   name: z.string().min(2).max(100),

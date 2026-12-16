@@ -47,25 +47,24 @@ npx prisma generate
 
 ---
 
-## 3. Persistent Image & Report Storage
+## 3. Persistent Private Image & Report Storage
 
 - **Structured AI Reports:** Persisted in PostgreSQL (`CraftIntelligenceReport` + JSON evidence).
-- **Uploaded Portfolio / Reference / Verification Images:**
-  - Local dev saves magic-byte validated PNG/JPG/WEBP files to `public/uploads/`.
-  - **Container / Serverless Production:** Ephemeral disks reset on redeploy. Configure S3-compatible persistent object storage (`STORAGE_ENDPOINT`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY`, `STORAGE_PUBLIC_BASE_URL` for Cloudflare R2 or AWS S3) or mount a persistent block volume at `/app/public/uploads` when running single-node Docker Compose (`docker-compose.production.yml`).
+- **Private User Uploads & Verification Documents (`/api/uploads` -> `/api/uploads/[key]`):**
+  - Stored via `src/lib/private-storage.ts` (`STORAGE_DRIVER="DATABASE"` default into PostgreSQL `StoredAsset`, or `STORAGE_DRIVER="LOCAL_PRIVATE"` in `.storage/uploads/` outside `public/`).
+  - **Never stored in `public/` static web directories:** Served exclusively through authenticated `GET /api/uploads/[key]` (`VERIFICATION_DOC` restricted strictly to uploading artisan owner or `ADMIN`), with `Cache-Control: private, no-store`.
+  - **Multi-Image Payload Compliance:** Client Canvas compression (`src/components/craft-intelligence-client.tsx`) scales each AI screening photo down cleanly (`<= 1.1 MB` per angle) and `POST /api/ai/analyze` caps combined multipart body size at `4.4 MB` to comply with strict serverless host limits (e.g., Vercel 4.5 MB).
 
 ---
 
-## 4. Independent Python Macro AI Deployment (`KalaSetu-MacroAI`)
+## 4. Independent Python Macro AI Deployment (`KalaSetu-MacroAI` CPU-Only Container)
 
-Run `KalaSetu-MacroAI` on a dedicated Python 3.11+ container/VM with at least **2 GB RAM** (4 GB recommended if running concurrent CV + multimodal inference):
+Tested locally via `~/Desktop/KalaSetu-MacroAI/Dockerfile.inference` + `.dockerignore`:
+- **Build Context:** `6.86 MB` (excludes `3.7 GB` raw/processed datasets cleanly).
+- **Image Size:** `2.13 GB` disk (`505 MB` compressed) using CPU-only PyTorch wheels + pre-cached Torchvision backbones (`mobilenet_v3_small` + `efficientnet_b0`).
+- **Measured Memory:** `325.8 MiB` idle, `408.2 MiB` under 4 parallel `/analyze-multi` requests. Allocate **1.5–2.0 GiB RAM** cleanly in Azure Container Apps (`deploy/azure-container-apps-demo.sh`).
 
-```bash
-cd ~/Desktop/KalaSetu-MacroAI
-uvicorn app.main:app --host 0.0.0.0 --port 8008 --workers 1
-```
-- Bind behind private VPC networking or require `X-API-Key` matching `KALASETU_AI_API_KEY`.
-- If the AI service restarts or experiences load, `/craft-intelligence`, `कलाSaathi`, and `/khaka-studio` degrade gracefully without breaking checkout, discovery, or dashboards.
+> See `.env.cloud-demo.example` (for clearly badged public hackathon demos) vs `.env.production.example` (for strict commercial launches with demo seeding/accounts blocked).
 
 ---
 

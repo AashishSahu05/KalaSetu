@@ -43,7 +43,8 @@ npm run dev
 
 ## Key Safeguards & Module Boundaries
 - Craft photographs in `public/images/crafts/` carry Wikimedia Commons licenses in `IMAGE_ATTRIBUTIONS.md` and are never attached as personal portraits of named demo artisans.
-- **Working vs. Sandbox Clear Boundary (Phase 9):**
-  - **Working PostgreSQL-backed:** AI Khaka Blueprints (`/khaka-studio`), Demand Intelligence cluster aggregation (`/demand-intelligence`), Zero-UI Bilingual Voice Commerce NLU & DB execution (`/voice-commerce`), SHA-256 Craft Provenance hashing & tamper verification (`/craft-passport` + `/api/provenance`), and floating `कलाSaathi` quick-action launcher.
-  - **Sandbox-Only External Transports:** Financing/BNPL/Material Advance payments (`/api/payments/sandbox`), WhatsApp Cloud / Missed-Call IVR carrier trunks (`/artisan-connect`, `/api/webhooks/artisan-messaging`), browser Web Speech fallback where mic is blocked, and public EVM mainnet gas anchoring (hash ledger runs locally in PostgreSQL).
+- **Working vs. Sandbox Clear Boundary (Phase 9–11):**
+  - **Working PostgreSQL-backed:** AI Khaka Blueprints (`/khaka-studio`), Demand Intelligence (`/demand-intelligence`), Zero-UI Voice Commerce (`/voice-commerce`), SHA-256 Craft Provenance (`/craft-passport`), floating `कलाSaathi` quick-action launcher, and persistent private asset storage (`StoredAsset` via `/api/uploads` -> `/api/uploads/[key]`).
+  - **Sandbox-Only External Transports:** Financing/BNPL/Material Advance payments, WhatsApp/IVR carrier trunks, and EVM public mainnet anchoring.
+- **Cloud Preparation (Unprovisioned):** `.env.cloud-demo.example`, `deploy/azure-container-apps-demo.sh`, and `KalaSetu-MacroAI/Dockerfile.inference` (`052aed4`) are verified locally and ready for Azure for Students (cardless `$100` credit + 12-month free `B1ms` Postgres) once approved.
 - GI status fields explicitly distinguish regional cluster context from official GI Registry certification.

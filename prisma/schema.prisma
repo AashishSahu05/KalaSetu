@@ -145,6 +145,7 @@ model User {
   craftReports             CraftIntelligenceReport[]
   khakaDesigns             KhakaDesign[]
   voiceLogs                VoiceCommerceLog[]
+  storedAssets             StoredAsset[]
 }
 
 model ArtisanProfile {
@@ -781,4 +782,22 @@ model ProvenanceLedgerEntry {
 
   @@unique([passportId, blockIndex])
   @@index([passportId])
+}
+
+model StoredAsset {
+  id            String   @id @default(cuid())
+  storageKey    String   @unique
+  ownerId       String
+  purpose       String   @default("REFERENCE_IMAGE")
+  filename      String
+  mimeType      String
+  sizeBytes     Int
+  storageDriver String   @default("DATABASE")
+  dataBase64    String?
+  localPath     String?
+  createdAt     DateTime @default(now())
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
 }

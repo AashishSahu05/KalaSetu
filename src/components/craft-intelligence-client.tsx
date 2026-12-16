@@ -463,16 +463,49 @@ export function CraftIntelligenceClient({
       fd.append("language", locale);
       fd.append("call_remote_vlm", String(callRemoteVlm));
 
+      async function prepareHostSafeImage(raw: File): Promise<File> {
+        if (raw.size <= 1_100_000 || typeof document === "undefined") {
+          return raw;
+        }
+        try {
+          const url = URL.createObjectURL(raw);
+          const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+            const el = new Image();
+            el.onload = () => resolve(el);
+            el.onerror = () => reject(new Error("img decode"));
+            el.src = url;
+          });
+          URL.revokeObjectURL(url);
+          const maxEdge = 1280;
+          const scale = Math.min(1, maxEdge / Math.max(img.width, img.height, 1));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return raw;
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const blob = await new Promise<Blob | null>((r) =>
+            canvas.toBlob((b) => r(b), "image/jpeg", 0.85)
+          );
+          if (!blob || blob.size >= raw.size) return raw;
+          return new File([blob], raw.name.replace(/\.[^.]+$/, "") + ".jpg", {
+            type: "image/jpeg",
+          });
+        } catch {
+          return raw;
+        }
+      }
+
       if (activeFile) {
-        fd.append("front_file", activeFile);
+        fd.append("front_file", await prepareHostSafeImage(activeFile));
       } else if (activeSamplePath) {
         fd.append("local_sample_path", activeSamplePath);
       }
 
       const rev = extraRev || reverseFile;
       const mac = extraMac || macroFile;
-      if (rev) fd.append("reverse_file", rev);
-      if (mac) fd.append("macro_file", mac);
+      if (rev) fd.append("reverse_file", await prepareHostSafeImage(rev));
+      if (mac) fd.append("macro_file", await prepareHostSafeImage(mac));
 
       if (mode === "MANUAL") {
         if (selectedCategoryId) fd.append("category_id", selectedCategoryId);

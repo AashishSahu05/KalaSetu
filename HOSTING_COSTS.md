@@ -1,57 +1,48 @@
-# Hosting Options, Resource Sizing & Cost Comparison — कलाSetu (`KalaSetu-UP`)
+# Deployment & Verified Hosting Cost Analysis — कलाSetu (`KalaSetu-UP`)
 
-> **Policy:** No hosting has been purchased or provisioned. All tiers below are documented for planning and cost approval.
-
----
-
-## 1. Component Resource Requirements
-
-| Service | Minimum (Evaluation / Pilot) | Recommended Production | Notes |
-|---|---|---|---|
-| **Next.js Marketplace (`KalaSetu-UP`)** | 1 vCPU, 512 MB–1 GB RAM | 2 vCPU, 2 GB RAM | SSR + API routes + Sharp image optimization |
-| **PostgreSQL Database** | 0.25 vCPU, 256 MB RAM, 500 MB disk | 1–2 vCPU, 1–2 GB RAM, 20 GB SSD | Automated daily backup + PITR required |
-| **FastAPI Macro AI (`KalaSetu-MacroAI`)** | 1–2 vCPU, 2 GB RAM | 2–4 vCPU, 4 GB RAM (CPU) | Holds ODOP vision models & CV evidence pipeline in RAM |
-| **Object Storage (Images)** | 10 GB | 50–100 GB | Cloudflare R2 / AWS S3 for craft & verification photos |
+> **Policy:** No hosting, domains, or AI credits have been purchased or provisioned. All provider policies and limits below were verified prior to provisioning.
 
 ---
 
-## 2. Option A — Free-Tier / Hackathon-to-Pilot Stack (₹0 – ₹450 / mo)
+## 1. Empirically Measured Runtime Footprint
 
-Best for supervised pilot testing with low concurrent traffic (cold-start caveats apply):
-- **Next.js Marketplace:** Vercel Hobby (free) or Render Free Web Service (spins down after idle).
-- **PostgreSQL:** Neon Free Tier (`0.5 GB` storage, 190 compute hours/mo) or Supabase Free (`500 MB` DB, pauses after 7 days inactivity).
-- **Object Storage:** Cloudflare R2 Free Tier (`10 GB` storage/mo, `0` egress fees).
-- **FastAPI Macro AI (`KalaSetu-MacroAI`):** Local / Hugging Face Spaces CPU Basic (`16 GB` RAM free if public/sleep-enabled) or Oracle Cloud Always-Free ARM Ampere VM (up to 4 OCPUs / 24 GB RAM where region quota allows).
-- **Limitations:** Free PaaS instances sleep on idle (30–50s wake latency), lack strict SLA, and `Supabase`/`Vercel Hobby` restrict commercial terms. **Not recommended for live commercial payments.**
-
----
-
-## 3. Option B — Affordable Managed Cloud Stack (Recommended Initial Launch: ~₹2,800 – ₹5,000 / mo · \$34 – \$60 / mo)
-
-- **Next.js Marketplace:** Railway / Render Starter or Fly.io (`1–2 GB RAM`, always-on HTTPS): **~\$7–\$15/mo**
-- **Managed PostgreSQL:** Neon Launch (`$19/mo` w/ PITR) or Render Managed Postgres Starter (`$7/mo` + automated backups): **~\$7–\$19/mo**
-- **FastAPI Macro AI (`KalaSetu-MacroAI`):** Render Standard (`2 GB RAM`) or Fly.io `performance-2x`/`shared-cpu-2x 2–4GB`: **~\$15–\$25/mo**
-- **Object Storage:** Cloudflare R2 (`$0.015/GB/mo`, zero egress): **~\$0.50–\$2/mo**
-- **Custom Domain & DNS/WAF:** Cloudflare Free DNS + `.in` domain (~₹650/yr amortized **~₹55/mo**)
-
----
-
-## 4. Option C — Single-Node Indian/Regional VPS Docker Stack (~₹1,200 – ₹2,500 / mo · \$14 – \$30 / mo)
-
-Using the included [docker-compose.production.yml](file:///Users/palaksingh/Desktop/KalaSetu-UP/docker-compose.production.yml) + Caddy TLS:
-- **VPS Provider:** DigitalOcean Bangalore (`BLR1`), Linode Mumbai, or Hetzner (`4 vCPU / 8 GB RAM / 80 GB NVMe`): **~\$24/mo (~₹2,000/mo)** or **\$12/mo (2 vCPU / 4 GB)** if MacroAI runs light models.
-- **Managed Offsite Backup + R2 Snapshot Storage:** **~\$2–\$5/mo**.
-- **Pros:** Low India latency (Mumbai/Bengaluru), runs `web`, `postgres`, and `macro-ai` on an isolated private Docker bridge network so port `8008` is never exposed publicly, predictable fixed billing.
-- **Cons:** Requires OS security patching, backup script monitoring, and manual vertical scaling beyond ~1,000 DAU.
-
----
-
-## 5. Variable AI & External Communication Costs (Pay-As-You-Go Only If Approved)
-
-| External Service | Current Mode | Expected Unit Cost When Enabled |
+| Component | Measured Result | Verified Details |
 |---|---|---|
-| Local Macro AI Classifier + RAG (`/analyze-multi`, `/assistant` local) | **Active (\$0)** | Compute only (covered by server hosting) |
-| Remote Adaption VLM (`call_remote_vlm=true`) | Optional (existing token) | Provider token billing; currently throttled at `20 req/min/IP` & `6 MB/img` |
-| Razorpay / Cashfree Split Settlement | Sandbox (`$0`) | ~2% per domestic UPI/card txn (UPI often 0% under MDR rules) |
-| Meta WhatsApp Cloud API | Sandbox (`$0`) | Meta conversation pricing (~₹0.12–₹0.78 per utility/service session in India) |
-| Exotel / Telephony Missed-Call IVR | Sandbox (`$0`) | Virtual number rental (~₹1,000/mo) + ~₹0.40–₹0.60/min |
+| **MacroAI CPU Container Build Context** | **`6.86 MB`** | `Dockerfile.inference` + `.dockerignore` exclude the `3.7 GB` raw/processed datasets (`data/raw`, `data/processed`, `data/manifests`, `data/cache`). |
+| **MacroAI CPU Image Size (`kalasetu-macroai:cpu-test`)** | **`2.13 GB` disk (`505 MB` compressed)** | Python 3.11-slim + CPU-only PyTorch/Torchvision (`mobilenet_v3_small` + `efficientnet_b0`) + OpenCV headless + scikit-learn + `5.6 MB` `.pkl` weights. |
+| **MacroAI Container RAM (Idle)** | **`325.8 MiB`** | Measured via `docker stats` after loading all 3 specialists (`75` districts, `22` ODOP categories). |
+| **MacroAI Container RAM (4 Concurrent Requests)** | **`408.2 MiB`** | 4 parallel `/analyze-multi` requests returned `200 OK` in `0.84s–2.98s`. Recommend **1.5–2.0 GiB RAM** allocation for production safety margin. |
+| **Marketplace (`KalaSetu-UP`)** | Next.js 15 (`43` routes + middleware) | ~512 MiB–1 GiB RAM recommended; multi-angle AI client uploads auto-compressed `< 3.5 MB`. |
+
+---
+
+## 2. Verified Provider Constraints (Why Naive Free Stacks Fail)
+
+1. **Hugging Face Docker Spaces:** Creating new dynamic **Docker / Gradio compute Spaces requires a paid subscription** (HF PRO / Team / Enterprise); strictly free accounts cannot launch new Docker Spaces.
+2. **Cloudflare R2 Free Tier:** Includes `10 GB/mo` free storage, **but activating R2 requires adding a credit card** for identity/billing verification.
+3. **DigitalOcean (via GitHub Student Pack):** Offers student credits, **but requires a valid credit card or verified PayPal** during redemption.
+4. **Render Free PostgreSQL & Free Web:** Postgres expires and deletes all data after **30 days**; Web Service caps RAM at **`512 MB`** (too tight for `408 MiB+` concurrent PyTorch/OpenCV spikes).
+5. **Vercel Hobby:** Restricted strictly to **non-commercial** use and enforces a hard **4.5 MB request body cap** (multi-image uploads are compressed client-side in `craft-intelligence-client.tsx` to comply cleanly).
+
+---
+
+## 3. Recommended Zero-Cost / Zero-Card Architecture (**Microsoft Azure for Students**)
+
+Because **Azure for Students requires NO credit card** (verified strictly via institutional academic email) and grants **`$100 USD` credit for 12 months + free monthly quotas**, it cleanly hosts the complete hackathon demo stack with zero billing surprises:
+
+| Service | Tier / Sizing | Cost Estimate | Notes |
+|---|---|---|---|
+| **Marketplace Container App (`kalasetu-web`)** | Consumption (`0.5 vCPU / 1 GiB`, min `0` / max `2`) | **`$0/mo`** within free grant (`180k` vCPU-sec + `360k` GiB-sec + `2M` reqs/mo) | Automatic HTTPS ingress; scale-to-zero saves credits when idle. |
+| **MacroAI Inference Container (`kalasetu-macroai`)** | Consumption (`1.0 vCPU / 2.0 GiB`, min `0` / max `1`, internal ingress) | **`$0`–`$2/mo`** from `$100` student credit (covered largely by monthly free grant when scaling to zero) | Private internal ingress—never exposed publicly; zero dataset mount needed. |
+| **Azure PostgreSQL Flexible Server** | `Standard_B1ms` (`1 vCore / 2 GiB`, `32 GB` SSD, HA **disabled**) | **`$0/mo`** for 12 months (`750 hrs/mo` student free allowance) | Stores marketplace records, AI report history, and private `StoredAsset` uploads (`STORAGE_DRIVER=DATABASE`). |
+| **Azure Container Registry (`Basic`)** | `Basic` SKU (`10 GB` private images) | **`~$5/mo`** deducted from **`$100`** cardless student credit (~20 months covered) | Or host private Docker images on GitHub Container Registry (`ghcr.io`, `$0` for private small packages within free allowance). |
+| **Private Upload Storage** | PostgreSQL `StoredAsset` (`STORAGE_DRIVER=DATABASE`) + `/api/uploads/[key]` | **`$0/mo`** (shares included `32 GB` DB quota) | Survives container restarts across replicas without requiring Cloudflare R2 card KYC. |
+| **Adaption Multimodal AI** | Existing configured token (`call_remote_vlm` optional; RAG `call_remote_vlm=false` for Khaka/assistant defaults) | **`$0` extra spend** (no additional credits purchased) | Rate-limited (`20/min` analyze, `35/min` assistant) + graceful local fallback. |
+| **Estimated Out-of-Pocket Charge** | — | **`$0` cash / `$0` card required** (~`$5/mo` against `$100` Student credit if using ACR, `$0` if using GHCR free container allowance) | Always configure Azure **Cost Management Budget Alert** at `$10` & `$50`. |
+
+---
+
+## 4. Fallback Zero-Cost Split Option (No Student Account Needed Yet)
+- **Marketplace:** Vercel Hobby (`$0`, non-commercial demo only — client compression already keeps `/api/ai/analyze` under `4.5 MB` + `STORAGE_DRIVER=DATABASE` avoids ephemeral disk loss).
+- **Database:** Neon Free Tier (`$0`, `1 GB` persistent storage, `100 CU-hrs/mo`, does **not** expire in 30 days).
+- **MacroAI Inference:** Local demo VM / GitHub Student Azure Container App (`$0`) or self-hosted VPS (`~$14–$24/mo` when moving to commercial pilot).

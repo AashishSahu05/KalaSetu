@@ -22,6 +22,7 @@ import {
   validateSameOrigin,
 } from "../src/lib/security";
 import { getExternalIntegrationStatuses } from "../src/lib/integrations";
+import { canUserAccessAsset } from "../src/lib/private-storage";
 
 test("session tokens sign and verify accurately and reject tampering", () => {
   const token = signSessionToken({ userId: "user_123", role: "WHOLESALER" });
@@ -422,4 +423,27 @@ test("Security helpers enforce rate limits, image magic bytes, same-origin CSRF,
   const adapters = getExternalIntegrationStatuses();
   assert.ok(adapters.length >= 6);
   assert.ok(adapters.every((a) => a.mode === "SANDBOX_ONLY" || a.mode === "DISABLED"));
+
+  // Private storage access checks
+  assert.equal(
+    canUserAccessAsset(
+      { id: "buyer_1", role: "BUYER" },
+      { ownerId: "artisan_1", purpose: "VERIFICATION_DOC" }
+    ),
+    false
+  );
+  assert.equal(
+    canUserAccessAsset(
+      { id: "artisan_1", role: "ARTISAN" },
+      { ownerId: "artisan_1", purpose: "VERIFICATION_DOC" }
+    ),
+    true
+  );
+  assert.equal(
+    canUserAccessAsset(
+      { id: "admin_1", role: "ADMIN" },
+      { ownerId: "artisan_1", purpose: "VERIFICATION_DOC" }
+    ),
+    true
+  );
 });

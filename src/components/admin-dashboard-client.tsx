@@ -181,7 +181,18 @@ export function AdminDashboardClient({
                 </p>
                 <p className="text-[11px] text-[#6D4F12] mt-0.5">
                   Consent: {a.commercialConsentAccepted && a.privacyConsentAccepted ? "Recorded" : "Pending"} · Doc:{" "}
-                  {a.verificationDocUrl ? "Uploaded" : "None uploaded"}
+                  {a.verificationDocUrl ? (
+                    <a
+                      href={a.verificationDocUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline font-semibold text-[#163D30]"
+                    >
+                      Private Verification Asset
+                    </a>
+                  ) : (
+                    "None uploaded"
+                  )}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">

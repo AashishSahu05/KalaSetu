@@ -29,9 +29,10 @@ Four roles (`BUYER`, `WHOLESALER`, `ARTISAN`, `ADMIN`) are verified server-side 
   - `/api/uploads`: 30 req/min per authenticated user
   - *Scaling Note:* In-memory sliding window protects single-instance deployments; multi-replica clusters should swap `checkRateLimit` to Redis/Upstash.
 
-## 4. File Upload & AI Endpoint Resource Limits
-- **Uploads (`/api/uploads`):** Authenticated only, max `5 MB`, strict MIME allowlist (`image/png`, `image/jpeg`, `image/webp` — SVG explicitly blocked against XSS), plus binary **magic-byte signature inspection** (`PNG`, `JPG`, `RIFF/WEBP`).
-- **AI Screening Proxy (`/api/ai/analyze`):** Enforces `MAX_AI_IMAGE_BYTES = 6 MB` per angle (`front_file`, `reverse_file`, `macro_file`), magic-byte signature verification, JSON base64 payload limit (`8.5 MB`), and an 18–25s request abort timeout so an overloaded AI backend cannot hang Node workers.
+## 4. File Upload, Private Access Control & AI Payload Limits
+- **Private Uploads (`POST /api/uploads` -> `GET /api/uploads/[key]`):** Authenticated only, max `4.2 MB`, strict MIME allowlist (`image/png`, `image/jpeg`, `image/webp` — SVG blocked against XSS), binary **magic-byte signature inspection**, persisted privately in PostgreSQL `StoredAsset` (`STORAGE_DRIVER=DATABASE`) or `.storage/uploads/` (never inside world-public `public/`).
+- **Document Access Control:** Verification documents (`purpose="VERIFICATION_DOC"`) are served strictly to the uploading workshop owner or an `ADMIN` (`403` for all other accounts), with `Cache-Control: private, no-store`.
+- **AI Screening Proxy (`/api/ai/analyze`):** Enforces `MAX_AI_IMAGE_BYTES = 6 MB` per angle, `4.4 MB` combined multipart limit, magic-byte signature verification, JSON base64 payload limit (`8.5 MB`), and an 18–25s request abort timeout so an overloaded AI backend cannot hang Node workers.
 - **Server-Side Secret Proxy:** External `KALASETU_AI_API_KEY` and any Adaption keys remain strictly server-side; never bundled in client code.
 
 ## 5. Transaction Integrity & Idempotency

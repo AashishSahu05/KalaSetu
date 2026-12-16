@@ -89,6 +89,19 @@ export async function POST(req: Request) {
       const frontFile = await fileToUploadPart(fd.get("front_file"));
       const reverseFile = await fileToUploadPart(fd.get("reverse_file"));
       const macroFile = await fileToUploadPart(fd.get("macro_file"));
+      const totalBytes =
+        (frontFile?.buffer.length || 0) +
+        (reverseFile?.buffer.length || 0) +
+        (macroFile?.buffer.length || 0);
+      if (totalBytes > 4_400_000) {
+        return NextResponse.json(
+          {
+            error:
+              "Combined multi-angle upload exceeds 4.4 MB host limit. Please compress or submit smaller images.",
+          },
+          { status: 413 }
+        );
+      }
       const localSamplePath = fd.get("local_sample_path")?.toString() || undefined;
       const categoryId = fd.get("category_id")?.toString() || undefined;
       const claimedDistrict = fd.get("claimed_district")?.toString() || undefined;

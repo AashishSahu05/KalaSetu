@@ -38,5 +38,6 @@ next-env.d.ts
 
 # Prisma / uploads
 prisma/*.db
+.storage/
 public/uploads/*
 !public/uploads/.gitkeep
