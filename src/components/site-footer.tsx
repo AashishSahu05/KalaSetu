@@ -90,6 +90,26 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/khaka-studio" className="hover:text-[#C59B45]">
+                  AI Khaka Studio
+                </Link>
+              </li>
+              <li>
+                <Link href="/demand-intelligence" className="hover:text-[#C59B45]">
+                  Demand Intelligence
+                </Link>
+              </li>
+              <li>
+                <Link href="/voice-commerce" className="hover:text-[#C59B45]">
+                  Zero-UI Voice Commerce
+                </Link>
+              </li>
+              <li>
+                <Link href="/artisan-connect" className="hover:text-[#C59B45]">
+                  WhatsApp &amp; IVR Sandbox
+                </Link>
+              </li>
+              <li>
                 <Link href="/dashboard/buyer" className="hover:text-[#C59B45]">
                   Customer Dashboard
                 </Link>

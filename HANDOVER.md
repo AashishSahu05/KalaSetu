@@ -37,7 +37,9 @@ npm run dev
 - **Artisan (Varanasi Silk):** `weaver.varanasi@kalasetu.local` / `DemoArtisan@2026`
 - **Admin:** `admin.demo@kalasetu.local` / `DemoAdmin@2026`
 
-## Key Safeguards Preserved
+## Key Safeguards & Module Boundaries
 - Craft photographs in `public/images/crafts/` carry Wikimedia Commons licenses in `IMAGE_ATTRIBUTIONS.md` and are never attached as personal portraits of named demo artisans.
-- Sandbox financing, BNPL, raw material advances, and design royalties are explicitly labeled sandbox demonstrations—no real financial transfers occur.
+- **Working vs. Sandbox Clear Boundary (Phase 9):**
+  - **Working PostgreSQL-backed:** AI Khaka Blueprints (`/khaka-studio`), Demand Intelligence cluster aggregation (`/demand-intelligence`), Zero-UI Bilingual Voice Commerce NLU & DB execution (`/voice-commerce`), SHA-256 Craft Provenance hashing & tamper verification (`/craft-passport` + `/api/provenance`), and floating `कलाSaathi` quick-action launcher.
+  - **Sandbox-Only External Transports:** Financing/BNPL/Material Advance payments (`/api/payments/sandbox`), WhatsApp Cloud / Missed-Call IVR carrier trunks (`/artisan-connect`, `/api/webhooks/artisan-messaging`), browser Web Speech fallback where mic is blocked, and public EVM mainnet gas anchoring (hash ledger runs locally in PostgreSQL).
 - GI status fields explicitly distinguish regional cluster context from official GI Registry certification.

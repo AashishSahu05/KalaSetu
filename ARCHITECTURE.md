@@ -17,7 +17,8 @@
 ## Domain Model Summary (`prisma/schema.prisma`)
 - **Core Commerce & Roles:** `User` (with `loyaltyTier`, `loyaltyPoints`, `lifetimeSpendInr`, `savedCreditLimitSandbox`), `ArtisanProfile` (with consent-based business contact, `giStatus`, `fairPriceFloorMinInr`), `PortfolioItem`, `Product` (with `galleryUrls`, `inventoryCount`, and optional `wholesalerSellerId` + mandatory `artisanId` attribution), `WishlistItem`, `CartItem`, `SavedArtisan`, `Review` (allowed only for delivered orders).
 - **Procurement & Collective Demand:** `CustomRequest`, `BulkRfq`, `Quotation`, `WholesalerAllocation`, `CollectivePool` + `CollectivePoolParticipant`, `SourcingContract`.
-- **Execution, Trust & Sandbox Finance:** `Order` (with 5 `ProductionMilestone` steps), `PaymentRecord` (`isSandbox: true`), `DigitalCraftPassport`, `DisputeCase`, `FinancingApplication` (`isSandbox: true`), `PickupRequest`, `DesignLicense` (separate royalty ledger), `CraftIntelligenceReport`.
+- **Execution, Trust & Sandbox Finance:** `Order` (with 5 `ProductionMilestone` steps), `PaymentRecord` (`isSandbox: true`), `DigitalCraftPassport`, `ProvenanceLedgerEntry` (SHA-256 hash chain), `DisputeCase`, `FinancingApplication` (`isSandbox: true`), `PickupRequest`, `DesignLicense` (separate royalty ledger), `CraftIntelligenceReport`.
+- **Phase 9 AI, Voice & Messaging Modules:** `KhakaDesign`, `VoiceCommerceLog`, `MessagingSession`, `MessagingMessage`.
 
 ---
 
@@ -26,6 +27,12 @@
 - **Discovery & Commerce:** `/api/artisans`, `/api/products`, `/api/artisan/inventory`, `/api/wishlist`, `/api/cart`, `/api/saved-artisans`, `/api/uploads`
 - **Custom & Bulk Workflows:** `/api/custom-requests`, `/api/rfqs`, `/api/quotations`, `/api/quotations/[id]/accept`, `/api/orders`, `/api/orders/[id]`, `/api/milestones/[id]`, `/api/payments/sandbox`, `/api/reviews`
 - **Wholesaler, Collective, Trust & Sandbox Finance:** `/api/wholesaler/allocations`, `/api/wholesaler/contracts`, `/api/wholesaler/resale`, `/api/collective-pools`, `/api/passports`, `/api/disputes`, `/api/invoices/[orderId]`, `/api/financing`, `/api/logistics/pickups`, `/api/licensing`
+- **Phase 9 Modules:**
+  - `/api/khaka` → Vector SVG blueprint engine + Macro AI enrichment + `KhakaDesign` persistence (`/khaka-studio`)
+  - `/api/demand-intelligence` → PostgreSQL cluster demand vs. workshop capacity aggregator (`/demand-intelligence`)
+  - `/api/voice-commerce` → Bilingual Hindi/English NLU + live PostgreSQL execution & `VoiceCommerceLog` (`/voice-commerce`)
+  - `/api/webhooks/artisan-messaging` → Sandbox WhatsApp & DTMF IVR state machine querying artisan orders/RFQs (`/artisan-connect`)
+  - `/api/provenance` → SHA-256 hash-chain verification & authenticated checkpoint anchoring (`/craft-passport`)
 - **Craft Intelligence Proxy (Live `KalaSetu-MacroAI` on `http://127.0.0.1:8008`):**
   - `GET /api/ai/health` → FastAPI `/health` (75 districts, 22 ODOP categories, specialist & Adaption status)
   - `GET /api/ai/taxonomy` → FastAPI `/taxonomy/categories` + `/taxonomy/districts`
