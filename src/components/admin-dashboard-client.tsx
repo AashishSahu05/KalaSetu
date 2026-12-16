@@ -25,6 +25,11 @@ export function AdminDashboardClient({
     craftSpecialization: string;
     verificationStatus: "DEMO_SAMPLE" | "PENDING_REVIEW" | "VERIFIED";
     isDemo: boolean;
+    monthlyCapacityUnits?: number;
+    serviceableRegions?: string[];
+    verificationDocUrl?: string | null;
+    commercialConsentAccepted?: boolean;
+    privacyConsentAccepted?: boolean;
   }>;
   wholesalers: Array<{
     id: string;
@@ -171,13 +176,20 @@ export function AdminDashboardClient({
                 </div>
                 <p className="text-xs text-[#52615B] mt-0.5">
                   {a.district} · {a.craftSpecialization}
+                  {a.monthlyCapacityUnits ? ` · ${a.monthlyCapacityUnits}/mo` : ""}
+                  {a.serviceableRegions?.length ? ` · Regions: ${a.serviceableRegions.join(", ")}` : ""}
+                </p>
+                <p className="text-[11px] text-[#6D4F12] mt-0.5">
+                  Consent: {a.commercialConsentAccepted && a.privacyConsentAccepted ? "Recorded" : "Pending"} · Doc:{" "}
+                  {a.verificationDocUrl ? "Uploaded" : "None uploaded"}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={busyId === a.id}
+                  disabled={busyId === a.id || a.isDemo}
+                  title={a.isDemo ? "Demo profiles cannot be verified for commercial trade" : undefined}
                   onClick={() => updateArtisanStatus(a.id, "VERIFIED", false)}
                 >
                   Mark Verified

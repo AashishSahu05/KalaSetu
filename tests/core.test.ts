@@ -16,6 +16,12 @@ import {
   GENESIS_PREVIOUS_HASH,
   verifyProvenanceChain,
 } from "../src/lib/provenance-ledger";
+import {
+  checkRateLimit,
+  hasValidImageMagicBytes,
+  validateSameOrigin,
+} from "../src/lib/security";
+import { getExternalIntegrationStatuses } from "../src/lib/integrations";
 
 test("session tokens sign and verify accurately and reject tampering", () => {
   const token = signSessionToken({ userId: "user_123", role: "WHOLESALER" });
@@ -382,4 +388,38 @@ test("Provenance ledger SHA-256 hash chain verifies integrity and detects tamper
   ]);
   assert.equal(tampered.valid, false);
   assert.equal(tampered.brokenAtIndex, 1);
+});
+
+test("Security helpers enforce rate limits, image magic bytes, same-origin CSRF, and sandbox adapter defaults", () => {
+  const key = `test-rl-${Date.now()}`;
+  assert.equal(checkRateLimit(key, 2, 60_000).allowed, true);
+  assert.equal(checkRateLimit(key, 2, 60_000).allowed, true);
+  const blocked = checkRateLimit(key, 2, 60_000);
+  assert.equal(blocked.allowed, false);
+
+  const validPng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 1]);
+  assert.equal(hasValidImageMagicBytes(validPng, "image/png"), true);
+  assert.equal(hasValidImageMagicBytes(Buffer.from("<svg><script/></svg>"), "image/png"), false);
+
+  const goodReq = new Request("https://kalasetu.example.in/api/orders", {
+    method: "POST",
+    headers: {
+      origin: "https://kalasetu.example.in",
+      host: "kalasetu.example.in",
+    },
+  });
+  assert.equal(validateSameOrigin(goodReq), true);
+
+  const evilReq = new Request("https://kalasetu.example.in/api/orders", {
+    method: "POST",
+    headers: {
+      origin: "https://evil.attacker.test",
+      host: "kalasetu.example.in",
+    },
+  });
+  assert.equal(validateSameOrigin(evilReq), false);
+
+  const adapters = getExternalIntegrationStatuses();
+  assert.ok(adapters.length >= 6);
+  assert.ok(adapters.every((a) => a.mode === "SANDBOX_ONLY" || a.mode === "DISABLED"));
 });

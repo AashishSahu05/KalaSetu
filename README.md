@@ -44,9 +44,14 @@ cp .env.example .env
 ```bash
 npm install
 npx prisma generate
-npx prisma db push
-npm run db:seed
+npx prisma migrate deploy
+npm run db:seed   # Local dev/demo only; blocked automatically when PRODUCTION_STRICT_MODE=true
 ```
+
+### Phase 9 & Phase 10 Documentation
+- **Phase 9 Routes:** `/khaka-studio`, `/demand-intelligence`, `/voice-commerce`, `/artisan-connect`, `/craft-passport` (with SHA-256 hash chain), and floating **कलाSaathi** quick-action launcher.
+- **Production Architecture & Costs:** [DEPLOYMENT.md](file:///Users/palaksingh/Desktop/KalaSetu-UP/DEPLOYMENT.md) & [HOSTING_COSTS.md](file:///Users/palaksingh/Desktop/KalaSetu-UP/HOSTING_COSTS.md)
+- **Security & Release Checklist:** [SECURITY.md](file:///Users/palaksingh/Desktop/KalaSetu-UP/SECURITY.md) & [PRODUCTION_CHECKLIST.md](file:///Users/palaksingh/Desktop/KalaSetu-UP/PRODUCTION_CHECKLIST.md)
 
 ### 4. Run Locally
 ```bash

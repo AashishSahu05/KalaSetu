@@ -29,7 +29,10 @@
 
 ---
 
-## 4. Integrity & Data Honesty Rules
-- All seeded profiles and illustrative craft imagery are labeled as demonstration data.
+## 4. Integrity, Onboarding & Production Guardrails
+- All seeded profiles and illustrative craft imagery are labeled as demonstration data and excluded automatically when `PRODUCTION_STRICT_MODE=true`.
+- Admin verification explicitly blocks promoting `isDemo=true` sample profiles to `VERIFIED` status.
+- Real artisan/wholesaler onboarding collects monthly capacity, serviceable locations, verification document uploads, and audited privacy/commercial consent timestamps.
+- External payment, WhatsApp/IVR telecom, logistics, regulated financing, and Polygon EVM adapters stay sandbox/disabled until contracted credentials and explicit feature flags are configured.
 - Verified reviews, impact metrics, and AI predictions are never fabricated.
 - `~/Desktop/KalaSetu-MacroAI` is never modified or duplicated; integration happens solely via server-side HTTP proxy.

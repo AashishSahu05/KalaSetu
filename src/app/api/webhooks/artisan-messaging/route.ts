@@ -56,6 +56,14 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const webhookSecret = process.env.WEBHOOK_SHARED_SECRET;
+    if (webhookSecret) {
+      const provided = req.headers.get("x-kalasetu-webhook-secret");
+      if (provided !== webhookSecret) {
+        return NextResponse.json({ error: "Invalid webhook signature." }, { status: 401 });
+      }
+    }
+
     const json = await req.json();
     const parsed = webhookPayloadSchema.safeParse(json);
     if (!parsed.success) {

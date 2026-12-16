@@ -25,7 +25,10 @@ export async function PATCH(
 
   const updated = await prisma.user.update({
     where: { id },
-    data: { wholesalerStatus: parsed.data.wholesalerStatus },
+    data: {
+      wholesalerStatus: parsed.data.wholesalerStatus,
+      savedCreditLimitSandbox: parsed.data.wholesalerStatus === "APPROVED" ? 150000 : 0,
+    },
     select: { id: true, name: true, email: true, wholesalerStatus: true },
   });
 

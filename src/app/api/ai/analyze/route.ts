@@ -6,6 +6,14 @@ import {
   CraftAnalysisUploadInput,
   runCraftIntelligenceAnalysis,
 } from "@/lib/ai-client";
+import {
+  checkRateLimit,
+  getClientIp,
+  hasValidImageMagicBytes,
+  MAX_AI_BASE64_LENGTH,
+  MAX_AI_IMAGE_BYTES,
+  rateLimitResponse,
+} from "@/lib/security";
 
 const jsonAnalyzeSchema = z.object({
   mode: z.enum(["AUTO", "MANUAL"]).default("AUTO"),
@@ -49,15 +57,27 @@ export async function DELETE(req: Request) {
 
 async function fileToUploadPart(entry: FormDataEntryValue | null) {
   if (!(entry instanceof File) || entry.size === 0) return undefined;
+  if (entry.size > MAX_AI_IMAGE_BYTES) {
+    throw new Error("IMAGE_TOO_LARGE");
+  }
   const buf = Buffer.from(await entry.arrayBuffer());
+  const mime = entry.type || "image/jpeg";
+  if (!hasValidImageMagicBytes(buf, mime)) {
+    throw new Error("INVALID_IMAGE_BYTES");
+  }
   return {
     buffer: buf,
     filename: entry.name || "craft.jpg",
-    mimeType: entry.type || "image/jpeg",
+    mimeType: mime,
   };
 }
 
 export async function POST(req: Request) {
+  const rl = checkRateLimit(`ai-analyze:${getClientIp(req)}`, 20, 60_000);
+  if (!rl.allowed) {
+    return rateLimitResponse(rl.resetAfterSec, "Too many AI screening requests.");
+  }
+
   try {
     const contentType = req.headers.get("content-type") || "";
     let input: CraftAnalysisUploadInput;
@@ -99,6 +119,12 @@ export async function POST(req: Request) {
         );
       }
       const d = parsed.data;
+      if (d.imageBase64 && d.imageBase64.length > MAX_AI_BASE64_LENGTH) {
+        return NextResponse.json(
+          { error: "Uploaded image payload exceeds 6 MB resource cap." },
+          { status: 413 }
+        );
+      }
       input = {
         mode: d.mode,
         imageBase64: d.imageBase64,
@@ -140,6 +166,18 @@ export async function POST(req: Request) {
       result,
     });
   } catch (err) {
+    if (err instanceof Error && err.message === "IMAGE_TOO_LARGE") {
+      return NextResponse.json(
+        { error: "Each uploaded craft image must be 6 MB or smaller." },
+        { status: 413 }
+      );
+    }
+    if (err instanceof Error && err.message === "INVALID_IMAGE_BYTES") {
+      return NextResponse.json(
+        { error: "Invalid image format. Only valid PNG, JPG, or WEBP signatures are allowed." },
+        { status: 400 }
+      );
+    }
     console.error("AI analyze proxy error:", err);
     return NextResponse.json(
       { error: "Craft Intelligence proxy encountered an error." },

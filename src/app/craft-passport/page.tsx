@@ -2,6 +2,7 @@ import React from "react";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { verifyProvenanceChain } from "@/lib/provenance-ledger";
+import { isProductionStrictMode } from "@/lib/security";
 import { CraftPassportClient } from "@/components/craft-passport-client";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export default async function CraftPassportPage({
     Boolean(user) && ["ARTISAN", "WHOLESALER", "ADMIN"].includes(user!.role);
 
   const passports = await prisma.digitalCraftPassport.findMany({
+    where: isProductionStrictMode() ? { isDemo: false } : undefined,
     take: 12,
     include: {
       artisan: {

@@ -25,11 +25,28 @@ export async function PATCH(
     return NextResponse.json({ error: "Invalid verification payload" }, { status: 400 });
   }
 
+  const existing = await prisma.artisanProfile.findUnique({ where: { id } });
+  if (!existing) {
+    return NextResponse.json({ error: "Artisan profile not found" }, { status: 404 });
+  }
+
+  if (existing.isDemo && parsed.data.verificationStatus === "VERIFIED") {
+    return NextResponse.json(
+      {
+        error:
+          "Demo sample workshop profiles cannot be elevated to VERIFIED commercial status.",
+      },
+      { status: 400 }
+    );
+  }
+
   const updated = await prisma.artisanProfile.update({
     where: { id },
     data: {
       verificationStatus: parsed.data.verificationStatus as VerificationStatus,
-      ...(parsed.data.isDemo !== undefined ? { isDemo: parsed.data.isDemo } : {}),
+      ...(parsed.data.isDemo !== undefined && !existing.isDemo
+        ? { isDemo: parsed.data.isDemo }
+        : {}),
     },
   });
 

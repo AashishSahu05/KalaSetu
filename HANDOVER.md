@@ -9,10 +9,14 @@
 ```bash
 cd ~/Desktop/KalaSetu-UP
 
-# Sync schema & idempotent demonstration seed
+# Sync schema & idempotent demonstration seed (development/testing only)
 npx prisma generate
-npx prisma db push
+npx prisma migrate deploy
 npm run db:seed
+
+# Production release schema check (do NOT run db:seed when PRODUCTION_STRICT_MODE=true)
+npx prisma migrate status
+npx prisma migrate deploy
 
 # Run unit tests, typecheck, and production build
 npm test

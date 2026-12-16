@@ -16,6 +16,11 @@ import {
 const prisma = new PrismaClient();
 
 async function main() {
+  if (process.env.PRODUCTION_STRICT_MODE === "true") {
+    throw new Error(
+      "Refusing to run demo seed while PRODUCTION_STRICT_MODE=true. Sample data cannot be seeded in commercial production."
+    );
+  }
   console.log("Updating and seeding कलाSetu commercial marketplace data...");
 
   const buyerHash = await bcrypt.hash("DemoBuyer@2026", 10);

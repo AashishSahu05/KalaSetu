@@ -491,15 +491,19 @@ async function run() {
     });
     assert.equal(goodUpload.status(), 201);
 
-    // Macro AI Integration check (Auto & Manual image modes -> graceful fallback when 8008 offline)
+    // Macro AI Integration check (Auto & Manual image modes -> LIVE when 8008 running, UNAVAILABLE_FALLBACK otherwise)
     const aiAuto = await apiReq(customerCtx, "POST", "/api/ai/analyze", {
       mode: "AUTO",
       imageBase64: PNG_1X1.toString("base64"),
       imageName: "test-brocade.png",
       mimeType: "image/png",
+      callRemoteVlm: false,
     });
     assert.equal(aiAuto.status, 200);
-    assert.equal(aiAuto.json.result.serviceStatus, "UNAVAILABLE_FALLBACK");
+    assert.ok(
+      ["LIVE", "UNAVAILABLE_FALLBACK"].includes(aiAuto.json.result.serviceStatus),
+      `Unexpected AI serviceStatus: ${aiAuto.json.result.serviceStatus}`
+    );
 
     const aiManual = await apiReq(customerCtx, "POST", "/api/ai/analyze", {
       mode: "MANUAL",

@@ -47,6 +47,7 @@ const directOrderSchema = z.object({
   productId: z.string().min(1),
   quantity: z.coerce.number().int().min(1).max(10000),
   shippingAddress: z.string().min(5).max(300),
+  idempotencyKey: z.string().trim().min(8).max(100).optional(),
 });
 
 export async function POST(req: Request) {
@@ -80,6 +81,19 @@ export async function POST(req: Request) {
       );
     }
 
+    const idempotencyKey =
+      req.headers.get("x-idempotency-key")?.trim() || parsed.data.idempotencyKey || undefined;
+
+    if (idempotencyKey) {
+      const existingByKey = await prisma.order.findUnique({
+        where: { idempotencyKey },
+        include: { milestones: true },
+      });
+      if (existingByKey) {
+        return NextResponse.json({ order: existingByKey, deduplicated: true }, { status: 200 });
+      }
+    }
+
     // Duplicate-order protection within 15 seconds for identical buyer+product+quantity
     const recentDuplicate = await prisma.order.findFirst({
       where: {
@@ -102,11 +116,13 @@ export async function POST(req: Request) {
 
     const order = await prisma.$transaction(async (tx) => {
       if (product.stockStatus === StockStatus.READY_TO_SHIP && product.inventoryCount > 0) {
-        const decremented = Math.max(0, product.inventoryCount - parsed.data.quantity);
-        await tx.product.update({
-          where: { id: product.id },
-          data: { inventoryCount: decremented },
+        const res = await tx.product.updateMany({
+          where: { id: product.id, inventoryCount: { gte: parsed.data.quantity } },
+          data: { inventoryCount: { decrement: parsed.data.quantity } },
         });
+        if (res.count === 0) {
+          throw new Error("INSUFFICIENT_READY_STOCK");
+        }
       }
 
       const created = await tx.order.create({
@@ -127,6 +143,7 @@ export async function POST(req: Request) {
           settlementStatus: SettlementStatus.SETTLED_SANDBOX,
           status: OrderStatus.PENDING_CONFIRMATION,
           shippingAddress: parsed.data.shippingAddress.trim(),
+          idempotencyKey: idempotencyKey ?? null,
           logisticsSupportNote: "Protected craft packaging & pickup assistance eligible.",
           milestones: {
             create: [
@@ -180,6 +197,12 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ order }, { status: 201 });
   } catch (err) {
+    if (err instanceof Error && err.message === "INSUFFICIENT_READY_STOCK") {
+      return NextResponse.json(
+        { error: "Requested ready-to-ship quantity exceeds current workshop stock." },
+        { status: 409 }
+      );
+    }
     console.error("Create direct order error:", err);
     return NextResponse.json({ error: "Failed to place direct order" }, { status: 500 });
   }

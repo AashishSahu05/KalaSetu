@@ -18,13 +18,20 @@ export default function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [organizationName, setOrganizationName] = useState("");
+  const [phone, setPhone] = useState("");
   const [businessLicenseOrGst, setBusinessLicenseOrGst] = useState("");
   const [craftSpecialization, setCraftSpecialization] = useState(UP_CRAFT_CLUSTERS[0].name);
   const [district, setDistrict] = useState(UP_DISTRICTS[0]);
   const [experienceYears, setExperienceYears] = useState(8);
+  const [monthlyCapacityUnits, setMonthlyCapacityUnits] = useState(50);
+  const [serviceableRegionsInput, setServiceableRegionsInput] = useState("Uttar Pradesh, Pan-India");
   const [bio, setBio] = useState("");
+  const [contactConsentGiven, setContactConsentGiven] = useState(true);
+  const [commercialConsentAccepted, setCommercialConsentAccepted] = useState(true);
+  const [privacyConsentAccepted, setPrivacyConsentAccepted] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const showDemoHelpers = process.env.NEXT_PUBLIC_PRODUCTION_STRICT !== "true";
 
   async function submitLogin(loginEmail: string, loginPass: string) {
     setBusy(true);
@@ -70,6 +77,11 @@ export default function AuthPage() {
     setBusy(true);
     setError(null);
     try {
+      const serviceableRegions = serviceableRegionsInput
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -78,12 +90,18 @@ export default function AuthPage() {
           email,
           password,
           role,
+          phone: phone || undefined,
           organizationName: organizationName || undefined,
           businessLicenseOrGst: role === "WHOLESALER" ? businessLicenseOrGst || undefined : undefined,
           craftSpecialization: role === "ARTISAN" ? craftSpecialization : undefined,
           district: role === "ARTISAN" ? district : undefined,
           experienceYears: role === "ARTISAN" ? experienceYears : undefined,
+          monthlyCapacityUnits: role === "ARTISAN" ? monthlyCapacityUnits : undefined,
+          serviceableRegions: role === "ARTISAN" ? serviceableRegions : undefined,
           bio: role === "ARTISAN" ? bio : undefined,
+          contactConsentGiven: role === "ARTISAN" ? contactConsentGiven : undefined,
+          commercialConsentAccepted,
+          privacyConsentAccepted,
         }),
       });
       const data = (await res.json()) as {
@@ -266,19 +284,51 @@ export default function AuthPage() {
                           />
                         </div>
                       </div>
-                      <div>
-                        <label className="text-xs text-[#52615B]">UP District</label>
-                        <select
-                          value={district}
-                          onChange={(e) => setDistrict(e.target.value)}
-                          className="mt-1 h-10 w-full rounded-md border border-[#DFD5BE] bg-[#FFFDF8] px-2.5 text-sm"
-                        >
-                          {UP_DISTRICTS.map((d) => (
-                            <option key={d} value={d}>
-                              {d}
-                            </option>
-                          ))}
-                        </select>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="text-xs text-[#52615B]">UP District</label>
+                          <select
+                            value={district}
+                            onChange={(e) => setDistrict(e.target.value)}
+                            className="mt-1 h-10 w-full rounded-md border border-[#DFD5BE] bg-[#FFFDF8] px-2.5 text-sm"
+                          >
+                            {UP_DISTRICTS.map((d) => (
+                              <option key={d} value={d}>
+                                {d}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-xs text-[#52615B]">Monthly Capacity (Units)</label>
+                          <Input
+                            type="number"
+                            min={1}
+                            value={monthlyCapacityUnits}
+                            onChange={(e) => setMonthlyCapacityUnits(Number(e.target.value))}
+                            className="mt-1"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="text-xs text-[#52615B]">Serviceable Locations</label>
+                          <Input
+                            value={serviceableRegionsInput}
+                            onChange={(e) => setServiceableRegionsInput(e.target.value)}
+                            placeholder="Uttar Pradesh, Delhi NCR, Pan-India"
+                            className="mt-1"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-[#52615B]">Business Phone</label>
+                          <Input
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            placeholder="+91-98XXX-XXXXX"
+                            className="mt-1"
+                          />
+                        </div>
                       </div>
                       <div>
                         <label className="text-xs text-[#52615B]">Short Workshop Bio</label>
@@ -289,8 +339,49 @@ export default function AuthPage() {
                           className="mt-1 min-h-[70px]"
                         />
                       </div>
+                      <label className="flex items-start gap-2 text-xs text-[#163D30] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={contactConsentGiven}
+                          onChange={(e) => setContactConsentGiven(e.target.checked)}
+                          className="mt-0.5 accent-[#163D30]"
+                        />
+                        <span>
+                          Display workshop business contact to buyers/wholesalers (consent-based;
+                          update anytime from Artisan Dashboard).
+                        </span>
+                      </label>
                     </div>
                   )}
+
+                  <div className="space-y-2 rounded-lg border border-[#DFD5BE] bg-[#FFFDF8] p-3 text-xs text-[#52615B]">
+                    <label className="flex items-start gap-2 cursor-pointer text-[#163D30]">
+                      <input
+                        type="checkbox"
+                        checked={commercialConsentAccepted}
+                        onChange={(e) => setCommercialConsentAccepted(e.target.checked)}
+                        required
+                        className="mt-0.5 accent-[#163D30]"
+                      />
+                      <span>
+                        I agree to कलाSetu artisan-attribution commercial terms &amp; sandbox demo
+                        safeguards.
+                      </span>
+                    </label>
+                    <label className="flex items-start gap-2 cursor-pointer text-[#163D30]">
+                      <input
+                        type="checkbox"
+                        checked={privacyConsentAccepted}
+                        onChange={(e) => setPrivacyConsentAccepted(e.target.checked)}
+                        required
+                        className="mt-0.5 accent-[#163D30]"
+                      />
+                      <span>
+                        I consent to identity &amp; workshop verification review for onboarding
+                        approval.
+                      </span>
+                    </label>
+                  </div>
                 </>
               )}
 
@@ -338,7 +429,8 @@ export default function AuthPage() {
         </Card>
       </div>
 
-      {/* Seeded Demo Accounts Helper */}
+      {/* Seeded Demo Accounts Helper (Hidden in Strict Production Mode) */}
+      {showDemoHelpers && (
       <div className="lg:col-span-5 space-y-4">
         <Card className="border-[#C59B45]/50 bg-[#FFFDF8]">
           <CardHeader>
@@ -416,6 +508,7 @@ export default function AuthPage() {
           </CardContent>
         </Card>
       </div>
+      )}
     </div>
   );
 }

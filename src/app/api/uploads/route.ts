@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import path from "path";
 import { writeFile, mkdir } from "fs/promises";
 import { requireAuth } from "@/lib/auth";
+import { checkRateLimit, rateLimitResponse } from "@/lib/security";
 
 const ALLOWED_TYPES: Record<string, string> = {
   "image/png": "png",
@@ -33,6 +34,11 @@ export async function POST(req: Request) {
   const auth = await requireAuth();
   if (!auth.user) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
+  const rl = checkRateLimit(`uploads:${auth.user.id}`, 30, 60_000);
+  if (!rl.allowed) {
+    return rateLimitResponse(rl.resetAfterSec);
   }
 
   try {

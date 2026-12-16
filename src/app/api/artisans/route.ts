@@ -3,6 +3,7 @@ import { Prisma, UserRole, VerificationStatus } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
+import { isProductionStrictMode } from "@/lib/security";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -13,7 +14,9 @@ export async function GET(req: Request) {
   const minCapacity = Number(searchParams.get("minCapacity") || "0");
   const verification = searchParams.get("verification")?.trim() || "";
 
-  const where: Prisma.ArtisanProfileWhereInput = {};
+  const where: Prisma.ArtisanProfileWhereInput = isProductionStrictMode()
+    ? { isDemo: false, verificationStatus: { not: VerificationStatus.DEMO_SAMPLE } }
+    : {};
 
   if (q) {
     where.OR = [
@@ -74,6 +77,10 @@ const updateProfileSchema = z.object({
   fairPriceFloorMinInr: z.coerce.number().int().min(100).max(10000000).optional().nullable(),
   giNote: z.string().max(400).optional().nullable(),
   allowCollaborations: z.boolean().optional(),
+  serviceableRegions: z.array(z.string().min(2).max(60)).max(15).optional(),
+  verificationDocUrl: z.string().max(240).optional().nullable(),
+  commercialConsentAccepted: z.boolean().optional(),
+  privacyConsentAccepted: z.boolean().optional(),
 });
 
 export async function PATCH(req: Request) {

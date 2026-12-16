@@ -38,3 +38,12 @@
   - `GET /api/ai/taxonomy` → FastAPI `/taxonomy/categories` + `/taxonomy/districts`
   - `GET/POST/DELETE /api/ai/analyze` → FastAPI `POST /analyze-multi` (`multipart/form-data`: `front_file`, `reverse_file`, `macro_file`, `claimed_district`, `category_id`, `call_remote_vlm`, `blind_vlm`) + PostgreSQL `CraftIntelligenceReport` persistence
   - `POST /api/ai/assistant` → FastAPI `POST /assistant` (contextual craft assistant grounded in `analysis_context` + Adaption RAG)
+
+---
+
+## Security, Migrations & Production Readiness (`Phase 10`)
+- **Middleware (`src/middleware.ts`):** Security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security` on HTTPS) + Same-Origin CSRF check on mutating `/api/*` endpoints.
+- **Rate Limits & Upload Safeguards (`src/lib/security.ts`):** Sliding-window limits on auth, AI screening, assistant, and upload endpoints; magic-byte validation (`5 MB` uploads / `6 MB` AI images).
+- **Database Migrations (`prisma/migrations/0001_init`):** Version-controlled SQL migrations (`npx prisma migrate deploy`) replacing dev `db push` for production, with `Order.idempotencyKey` and atomic stock decrements.
+- **External Adapters (`src/lib/integrations/index.ts`):** Modular interfaces for Razorpay/Cashfree, Meta WhatsApp Cloud API, Exotel/Twilio IVR, Delhivery/India Post, NBFC financing, S3/R2 storage, and Polygon RPC anchoring (`SANDBOX_ONLY` / `DISABLED` until approved).
+- **Documentation:** See [DEPLOYMENT.md](file:///Users/palaksingh/Desktop/KalaSetu-UP/DEPLOYMENT.md), [SECURITY.md](file:///Users/palaksingh/Desktop/KalaSetu-UP/SECURITY.md), [HOSTING_COSTS.md](file:///Users/palaksingh/Desktop/KalaSetu-UP/HOSTING_COSTS.md), and [PRODUCTION_CHECKLIST.md](file:///Users/palaksingh/Desktop/KalaSetu-UP/PRODUCTION_CHECKLIST.md).

@@ -3,6 +3,7 @@ import { StockStatus, UserRole } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
+import { isProductionStrictMode } from "@/lib/security";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -11,6 +12,7 @@ export async function GET(req: Request) {
 
   const products = await prisma.product.findMany({
     where: {
+      ...(isProductionStrictMode() ? { isDemo: false, artisan: { isDemo: false } } : {}),
       ...(craftType ? { craftType: { contains: craftType, mode: "insensitive" } } : {}),
       ...(district ? { district: { contains: district, mode: "insensitive" } } : {}),
     },
@@ -44,7 +46,7 @@ const createProductSchema = z.object({
   leadTimeDays: z.coerce.number().int().min(1).max(180).default(14),
   materials: z.array(z.string()).min(1),
   customizable: z.boolean().default(true),
-  imageUrl: z.string().min(1).default("/images/craft-banarasi.svg"),
+  imageUrl: z.string().min(1).default("/images/crafts/banarasi-brocade.jpg"),
 });
 
 export async function POST(req: Request) {

@@ -1,5 +1,6 @@
 import React from "react";
 import { prisma } from "@/lib/prisma";
+import { isProductionStrictMode } from "@/lib/security";
 import { ArtisanDiscoveryClient } from "@/components/artisan-discovery-client";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,7 @@ export default async function DiscoverArtisansPage({
 }) {
   const params = await searchParams;
   const artisans = await prisma.artisanProfile.findMany({
+    where: isProductionStrictMode() ? { isDemo: false, verificationStatus: { not: "DEMO_SAMPLE" } } : undefined,
     include: {
       _count: { select: { products: true, portfolioItems: true } },
     },

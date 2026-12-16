@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { setSessionCookie, verifyPassword } from "@/lib/auth";
+import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/security";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -17,6 +18,12 @@ export async function POST(req: Request) {
     }
 
     const email = parsed.data.email.trim().toLowerCase();
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`login:${ip}:${email}`, 25, 60_000);
+    if (!rl.allowed) {
+      return rateLimitResponse(rl.resetAfterSec, "Too many sign-in attempts. Wait before retrying.");
+    }
+
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) {
       return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });

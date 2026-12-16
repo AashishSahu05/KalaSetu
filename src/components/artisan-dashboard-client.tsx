@@ -45,6 +45,10 @@ export interface ArtisanDashboardData {
     contactConsentGiven: boolean;
     fairPriceFloorMinInr: number | null;
     giNote: string | null;
+    serviceableRegions?: string[];
+    verificationDocUrl?: string | null;
+    commercialConsentAccepted?: boolean;
+    privacyConsentAccepted?: boolean;
   };
   products: Array<{
     id: string;
@@ -167,6 +171,13 @@ export function ArtisanDashboardClient({ data }: { data: ArtisanDashboardData })
   const [contactPhone, setContactPhone] = useState(data.profile.businessContactPhone || "");
   const [contactConsent, setContactConsent] = useState(data.profile.contactConsentGiven);
   const [fairFloor, setFairFloor] = useState(data.profile.fairPriceFloorMinInr || 3000);
+  const [serviceableRegionsInput, setServiceableRegionsInput] = useState(
+    (data.profile.serviceableRegions || ["Uttar Pradesh", "Pan-India"]).join(", ")
+  );
+  const [verificationDocUrl, setVerificationDocUrl] = useState(
+    data.profile.verificationDocUrl || ""
+  );
+  const [uploadingDoc, setUploadingDoc] = useState(false);
 
   // Voice-assisted Product Listing state
   const [voiceInput, setVoiceInput] = useState("");
@@ -265,6 +276,10 @@ export function ArtisanDashboardClient({ data }: { data: ArtisanDashboardData })
     setBusy(true);
     setMessage(null);
     try {
+      const regions = serviceableRegionsInput
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
       const res = await fetch("/api/artisans", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -277,14 +292,37 @@ export function ArtisanDashboardClient({ data }: { data: ArtisanDashboardData })
           businessContactPhone: contactPhone || null,
           contactConsentGiven: contactConsent,
           fairPriceFloorMinInr: fairFloor,
+          serviceableRegions: regions,
+          verificationDocUrl: verificationDocUrl || null,
         }),
       });
       if (res.ok) {
-        setMessage("Workshop profile, capacity, Fair Price Floor & contact consent saved.");
+        setMessage("Workshop profile, capacity, serviceable regions & verification saved.");
         router.refresh();
       }
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function uploadVerificationDoc(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingDoc(true);
+    setMessage(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/uploads", { method: "POST", body: fd });
+      const data = await res.json();
+      if (res.ok && data.url) {
+        setVerificationDocUrl(data.url);
+        setMessage("Verification image uploaded. Click Save Workshop Settings to submit for Admin review.");
+      } else {
+        setMessage(data.error || "Unable to upload verification document.");
+      }
+    } finally {
+      setUploadingDoc(false);
     }
   }
 
@@ -1089,6 +1127,31 @@ export function ArtisanDashboardClient({ data }: { data: ArtisanDashboardData })
                   onChange={(e) => setContactPhone(e.target.value)}
                   placeholder="Business phone"
                 />
+              </div>
+              <div>
+                <label className="text-[#52615B]">Serviceable Locations (comma-separated)</label>
+                <Input
+                  value={serviceableRegionsInput}
+                  onChange={(e) => setServiceableRegionsInput(e.target.value)}
+                  placeholder="Uttar Pradesh, Delhi NCR, Pan-India"
+                />
+              </div>
+              <div className="rounded-lg border border-[#DFD5BE] bg-[#FAF7EF] p-2.5 space-y-1.5">
+                <label className="block font-medium text-[#163D30]">
+                  Artisan / Guild Verification Image (PNG/JPG/WEBP, max 5 MB)
+                </label>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={uploadVerificationDoc}
+                  disabled={uploadingDoc}
+                  className="text-[11px] w-full"
+                />
+                {verificationDocUrl && (
+                  <p className="text-[11px] text-emerald-800 truncate">
+                    Attached: {verificationDocUrl}
+                  </p>
+                )}
               </div>
               <label className="flex items-center gap-2 text-[#163D30] cursor-pointer">
                 <input

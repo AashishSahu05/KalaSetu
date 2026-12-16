@@ -1,0 +1,53 @@
+# Production Reference Stack for कलाSetu Marketplace + PostgreSQL + MacroAI Proxy
+# Replace placeholders in `.env.production` (never commit real secrets).
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kalasetu_prod
+      POSTGRES_USER: kalasetu
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in env}
+    volumes:
+      - kalasetu_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kalasetu -d kalasetu_prod"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Independent FastAPI MacroAI Service (reads sibling ~/Desktop/KalaSetu-MacroAI without copying/modifying models)
+  macro-ai:
+    image: python:3.11-slim
+    restart: unless-stopped
+    working_dir: /srv/macroai
+    volumes:
+      - ../KalaSetu-MacroAI:/srv/macroai:ro
+    command:
+      - sh
+      - -c
+      - "pip install --no-cache-dir -r requirements.txt && uvicorn app.main:app --host 0.0.0.0 --port 8008"
+    expose:
+      - "8008"
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      DATABASE_URL: postgresql://kalasetu:${POSTGRES_PASSWORD}@postgres:5432/kalasetu_prod?schema=public
+      KALASETU_AI_API_URL: http://macro-ai:8008
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    volumes:
+      - kalasetu_uploads:/app/public/uploads
+
+volumes:
+  kalasetu_pgdata:
+  kalasetu_uploads:

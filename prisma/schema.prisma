@@ -122,6 +122,9 @@ model User {
   lifetimeSpendInr          Int         @default(0)
   completedOrderCount       Int         @default(0)
   savedCreditLimitSandbox   Int         @default(0)
+  commercialConsentAccepted Boolean     @default(false)
+  privacyConsentAccepted    Boolean     @default(false)
+  consentTimestamp          DateTime?
   createdAt                 DateTime    @default(now())
   updatedAt                 DateTime    @updatedAt
 
@@ -174,6 +177,11 @@ model ArtisanProfile {
   fairPriceFloorMinInr      Int?
   allowCollaborations       Boolean            @default(true)
   doorstepPickupReady       Boolean            @default(true)
+  serviceableRegions        String[]           @default(["Uttar Pradesh", "Pan-India"])
+  verificationDocUrl        String?
+  commercialConsentAccepted Boolean            @default(false)
+  privacyConsentAccepted    Boolean            @default(false)
+  consentTimestamp          DateTime?
   createdAt                 DateTime           @default(now())
   updatedAt                 DateTime           @updatedAt
 
@@ -476,6 +484,7 @@ model Order {
   shippingAddress         String
   logisticsSupportNote    String?
   rawMaterialBatchId      String?
+  idempotencyKey          String?          @unique
   createdAt               DateTime         @default(now())
   updatedAt               DateTime         @updatedAt
 
