@@ -990,12 +990,17 @@ export function ArtisanDashboardClient({ data }: { data: ArtisanDashboardData })
               onChange={(e) => setKhakaMotifInput(e.target.value)}
               placeholder="Enter motif or border theme..."
             />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button type="button" size="sm" onClick={generateKhakaBrief}>
                 Draft Khaka Spec
               </Button>
+              <Button type="button" size="sm" variant="gold" asChild>
+                <Link href={`/khaka-studio?craft=${encodeURIComponent(data.profile.craftSpecialization)}`}>
+                  Open AI Khaka Studio
+                </Link>
+              </Button>
               <Button type="button" size="sm" variant="outline" asChild>
-                <Link href="/craft-intelligence">Open Craft Intelligence</Link>
+                <Link href="/craft-intelligence">Craft Intelligence</Link>
               </Button>
             </div>
             {khakaOutput && (

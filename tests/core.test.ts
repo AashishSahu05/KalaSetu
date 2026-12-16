@@ -7,6 +7,7 @@ import { formatInr, generateReferenceCode } from "../src/lib/utils";
 import { calculateFairPriceFloor } from "../src/lib/fair-pricing";
 import { computeLoyaltyTier, getLoyaltyBenefits } from "../src/lib/loyalty";
 import { IMAGE_ATTRIBUTIONS } from "../src/lib/image-attributions";
+import { generateKhakaBlueprint } from "../src/lib/khaka-engine";
 
 test("session tokens sign and verify accurately and reject tampering", () => {
   const token = signSessionToken({ userId: "user_123", role: "WHOLESALER" });
@@ -193,4 +194,23 @@ test("AI client connects to FastAPI /analyze-multi and /assistant endpoints", as
     if (previousUrl === undefined) delete process.env.KALASETU_AI_API_URL;
     else process.env.KALASETU_AI_API_URL = previousUrl;
   }
+});
+
+test("AI Khaka engine generates sanitized vector SVG blueprints with craft specs", () => {
+  const result = generateKhakaBlueprint({
+    title: "Test <script> & Zari Pallu",
+    craftTradition: "Banarasi Silk & Zari Brocade",
+    district: "Varanasi",
+    motifTheme: "Floral Kairi",
+    symmetryType: "jangla-repeat",
+    repeatInches: 4,
+    primaryColor: "#163D30",
+    accentColor: "not-a-color",
+  });
+  assert.ok(result.svgBlueprint.startsWith("<svg"));
+  assert.ok(!result.svgBlueprint.includes("<script>"));
+  assert.match(result.svgBlueprint, /&lt;script&gt;/);
+  assert.match(result.svgBlueprint, /#C59B45/);
+  assert.match(result.loomOrToolSpec, /Pit-loom/i);
+  assert.ok(result.estimatedSamplingHours >= 4);
 });

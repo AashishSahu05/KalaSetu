@@ -140,6 +140,7 @@ model User {
   designLicenses           DesignLicense[]           @relation("LicenseeLicenses")
   payments                 PaymentRecord[]           @relation("BuyerPayments")
   craftReports             CraftIntelligenceReport[]
+  khakaDesigns             KhakaDesign[]
 }
 
 model ArtisanProfile {
@@ -191,6 +192,7 @@ model ArtisanProfile {
   craftPassports       DigitalCraftPassport[]
   pickupRequests       PickupRequest[]
   designLicenses       DesignLicense[]       @relation("ArtisanLicenses")
+  khakaDesigns         KhakaDesign[]
 
   @@index([district])
   @@index([craftSpecialization])
@@ -678,4 +680,33 @@ model RawMaterialBatch {
 
   listing RawMaterialListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
   orders  Order[]
+}
+
+model KhakaDesign {
+  id             String   @id @default(cuid())
+  designCode     String   @unique
+  creatorId      String?
+  artisanId      String?
+  title          String
+  craftTradition String
+  district       String
+  motifTheme     String
+  symmetryType   String
+  repeatInches   Float    @default(4)
+  primaryColor   String   @default("#163D30")
+  accentColor    String   @default("#C59B45")
+  loomOrToolSpec String
+  notes          String?
+  svgBlueprint   String
+  aiAdvice       String?
+  aiSourceStatus String   @default("LOCAL_BLUEPRINT")
+  isDemo         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  creator User?           @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  artisan ArtisanProfile? @relation(fields: [artisanId], references: [id], onDelete: SetNull)
+
+  @@index([craftTradition])
+  @@index([district])
 }

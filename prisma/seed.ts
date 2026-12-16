@@ -6,6 +6,7 @@ import {
   LoyaltyTier,
 } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { generateKhakaBlueprint } from "../src/lib/khaka-engine";
 
 const prisma = new PrismaClient();
 
@@ -793,6 +794,76 @@ async function seedRawMaterials(demoWholesalerId: string) {
         qualityGrade: "Grade-A Twisted Silk",
         originTrace: "Varanasi Silk Cluster, UP · Kashi Silk & Zari Yarn Depot (SUP-DEMO-VNS-01)",
         status: "ALLOCATED_SANDBOX",
+      },
+    });
+  }
+
+  // Seed Sample AI Khaka Blueprints (Phase 9)
+  const khakaSeeds = [
+    {
+      designCode: "KHK-DEMO-VNS-01",
+      title: "Kadhua Jangla Lotus Pallu (Sample)",
+      craftTradition: "Banarasi Silk & Zari Brocade",
+      district: "Varanasi",
+      motifTheme: "Lotus Creeper with Tested Zari Selvedge",
+      symmetryType: "jangla-repeat" as const,
+      repeatInches: 4,
+      primaryColor: "#163D30",
+      accentColor: "#C59B45",
+      artisanSlug: "haji-riyazuddin-ansari-varanasi",
+    },
+    {
+      designCode: "KHK-DEMO-LKO-02",
+      title: "Awadhi Shadow-Work Kairi Boota (Sample)",
+      craftTradition: "Lucknowi Chikankari Embroidery",
+      district: "Lucknow",
+      motifTheme: "Bakhiya Paisley & Tepchi Border",
+      symmetryType: "paisley-buti" as const,
+      repeatInches: 3,
+      primaryColor: "#1E3A5F",
+      accentColor: "#8FA8BE",
+      artisanSlug: "shabana-begum-lucknow-chikankari",
+    },
+    {
+      designCode: "KHK-DEMO-MRD-03",
+      title: "Peetal Nagri Chikan Nakshi Platter (Sample)",
+      craftTradition: "Moradabad Engraved Brassware",
+      district: "Moradabad",
+      motifTheme: "Mughal Star Medallion & Corner Spandrel",
+      symmetryType: "medallion-sym" as const,
+      repeatInches: 6,
+      primaryColor: "#262626",
+      accentColor: "#C6922E",
+      artisanSlug: "saleem-saifi-moradabad-brass",
+    },
+  ];
+
+  for (const ks of khakaSeeds) {
+    const bp = generateKhakaBlueprint(ks);
+    const linkedArtisan = await prisma.artisanProfile.findUnique({
+      where: { slug: ks.artisanSlug },
+      select: { id: true },
+    });
+    await prisma.khakaDesign.upsert({
+      where: { designCode: ks.designCode },
+      update: {},
+      create: {
+        designCode: ks.designCode,
+        artisanId: linkedArtisan?.id ?? null,
+        title: ks.title,
+        craftTradition: ks.craftTradition,
+        district: ks.district,
+        motifTheme: ks.motifTheme,
+        symmetryType: ks.symmetryType,
+        repeatInches: ks.repeatInches,
+        primaryColor: ks.primaryColor,
+        accentColor: ks.accentColor,
+        loomOrToolSpec: bp.loomOrToolSpec,
+        notes: `${bp.stitchOrPickGuidance} · Sample reference blueprint`,
+        svgBlueprint: bp.svgBlueprint,
+        aiAdvice: `Sample Blueprint Reference: ${bp.stitchOrPickGuidance} (~${bp.estimatedSamplingHours} sampling hrs).`,
+        aiSourceStatus: "LOCAL_BLUEPRINT",
+        isDemo: true,
       },
     });
   }
