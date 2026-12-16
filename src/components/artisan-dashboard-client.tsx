@@ -914,6 +914,12 @@ export function ArtisanDashboardClient({ data }: { data: ArtisanDashboardData })
                 <Mic className="h-3.5 w-3.5" />
                 {listening ? "Listening..." : "Speak Listing"}
               </Button>
+              <Link
+                href="/voice-commerce"
+                className="ml-auto text-[11px] font-semibold text-[#163D30] hover:underline"
+              >
+                Zero-UI Voice →
+              </Link>
             </div>
             <div className="flex gap-1.5">
               <Input

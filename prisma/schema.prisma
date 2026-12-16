@@ -141,6 +141,7 @@ model User {
   payments                 PaymentRecord[]           @relation("BuyerPayments")
   craftReports             CraftIntelligenceReport[]
   khakaDesigns             KhakaDesign[]
+  voiceLogs                VoiceCommerceLog[]
 }
 
 model ArtisanProfile {
@@ -709,4 +710,18 @@ model KhakaDesign {
 
   @@index([craftTradition])
   @@index([district])
+}
+
+model VoiceCommerceLog {
+  id             String   @id @default(cuid())
+  userId         String?
+  language       String   @default("hi-IN")
+  transcript     String
+  detectedIntent String
+  extractedJson  Json
+  actionSummary  String
+  executionMode  String   @default("LIVE_DB_ACTION")
+  createdAt      DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 }

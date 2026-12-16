@@ -9,6 +9,7 @@ import { computeLoyaltyTier, getLoyaltyBenefits } from "../src/lib/loyalty";
 import { IMAGE_ATTRIBUTIONS } from "../src/lib/image-attributions";
 import { generateKhakaBlueprint } from "../src/lib/khaka-engine";
 import { computeClusterDemandMetrics } from "../src/lib/demand-intelligence";
+import { parseVoiceCommand } from "../src/lib/voice-nlu";
 
 test("session tokens sign and verify accurately and reject tampering", () => {
   const token = signSessionToken({ userId: "user_123", role: "WHOLESALER" });
@@ -249,4 +250,24 @@ test("Demand intelligence aggregates cluster utilization and pressure accurately
   assert.equal(banarasi.pressure, "HIGH_DEMAND");
   assert.equal(moradabad.utilizationRatio, 0.1);
   assert.equal(moradabad.pressure, "SURPLUS_CAPACITY");
+});
+
+test("Voice NLU extracts Hindi Devanagari listing, artisan search, and commission intents", () => {
+  const listCmd = parseVoiceCommand(
+    "लखनऊ चिकनकारी कुर्ता जोड़ो कीमत २८०० रुपये १२ पीस स्टॉक",
+    "hi-IN"
+  );
+  assert.equal(listCmd.intent, "LIST_PRODUCT");
+  assert.equal(listCmd.district, "Lucknow");
+  assert.equal(listCmd.priceInr, 2800);
+  assert.equal(listCmd.quantity, 12);
+
+  const searchCmd = parseVoiceCommand("वाराणसी के बनारसी सिल्क कारीगर खोजो", "hi-IN");
+  assert.equal(searchCmd.intent, "SEARCH_ARTISAN");
+  assert.equal(searchCmd.district, "Varanasi");
+
+  const commissionCmd = parseVoiceCommand("Commission 40 Moradabad brass lamps", "en-IN");
+  assert.equal(commissionCmd.intent, "DRAFT_COMMISSION");
+  assert.equal(commissionCmd.quantity, 40);
+  assert.equal(commissionCmd.district, "Moradabad");
 });
