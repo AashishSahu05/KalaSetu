@@ -7,6 +7,11 @@ import {
 } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { generateKhakaBlueprint } from "../src/lib/khaka-engine";
+import {
+  computeProvenanceHash,
+  GENESIS_PREVIOUS_HASH,
+  SANDBOX_ANCHOR_NETWORK,
+} from "../src/lib/provenance-ledger";
 
 const prisma = new PrismaClient();
 
@@ -703,6 +708,75 @@ async function main() {
         isDemo: true,
       },
     });
+
+    // Ensure every DigitalCraftPassport has a valid genesis + inspection SHA-256 chain
+    const allPassports = await prisma.digitalCraftPassport.findMany({
+      include: { artisan: { select: { displayName: true } }, ledgerEntries: true },
+    });
+    for (const pp of allPassports) {
+      if (pp.ledgerEntries.length === 0) {
+        const t0 = new Date("2026-12-01T10:00:00.000Z");
+        const payload0 = {
+          craftName: pp.craftName,
+          district: pp.district,
+          rawMaterialOrigin: pp.rawMaterialOrigin,
+          isDemo: pp.isDemo,
+        };
+        const hash0 = computeProvenanceHash({
+          blockIndex: 0,
+          passportCode: pp.passportCode,
+          eventType: "PASSPORT_MINTED",
+          actorLabel: `${pp.artisan.displayName} (GENESIS)`,
+          payloadJson: payload0,
+          previousHash: GENESIS_PREVIOUS_HASH,
+          createdAtIso: t0.toISOString(),
+        });
+
+        await prisma.provenanceLedgerEntry.create({
+          data: {
+            passportId: pp.id,
+            blockIndex: 0,
+            eventType: "PASSPORT_MINTED",
+            actorLabel: `${pp.artisan.displayName} (GENESIS)`,
+            payloadJson: payload0,
+            previousHash: GENESIS_PREVIOUS_HASH,
+            entryHash: hash0,
+            anchorNetwork: SANDBOX_ANCHOR_NETWORK,
+            createdAt: t0,
+          },
+        });
+
+        const t1 = new Date("2026-12-02T14:30:00.000Z");
+        const payload1 = {
+          craftName: pp.craftName,
+          district: pp.district,
+          note: pp.qualityInspectionSummary,
+        };
+        const hash1 = computeProvenanceHash({
+          blockIndex: 1,
+          passportCode: pp.passportCode,
+          eventType: "QUALITY_PASSED",
+          actorLabel: "Workshop QA Checkpoint (DEMO)",
+          payloadJson: payload1,
+          previousHash: hash0,
+          createdAtIso: t1.toISOString(),
+        });
+
+        await prisma.provenanceLedgerEntry.create({
+          data: {
+            passportId: pp.id,
+            blockIndex: 1,
+            eventType: "QUALITY_PASSED",
+            actorLabel: "Workshop QA Checkpoint (DEMO)",
+            payloadJson: payload1,
+            previousHash: hash0,
+            entryHash: hash1,
+            anchorNetwork: SANDBOX_ANCHOR_NETWORK,
+            createdAt: t1,
+          },
+        });
+      }
+    }
 
     await prisma.designLicense.upsert({
       where: { licenseNumber: "LIC-DEMO-0001" },

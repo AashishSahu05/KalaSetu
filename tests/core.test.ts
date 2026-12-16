@@ -11,6 +11,11 @@ import { generateKhakaBlueprint } from "../src/lib/khaka-engine";
 import { computeClusterDemandMetrics } from "../src/lib/demand-intelligence";
 import { parseVoiceCommand } from "../src/lib/voice-nlu";
 import { buildArtisanMessagingReply, resolveTransportMode } from "../src/lib/artisan-messaging";
+import {
+  computeProvenanceHash,
+  GENESIS_PREVIOUS_HASH,
+  verifyProvenanceChain,
+} from "../src/lib/provenance-ledger";
 
 test("session tokens sign and verify accurately and reject tampering", () => {
   const token = signSessionToken({ userId: "user_123", role: "WHOLESALER" });
@@ -305,4 +310,76 @@ test("WhatsApp and Missed-Call IVR state machine handles live workshop context c
   assert.match(ivrAdvance.replyText, /Sandbox/i);
 
   assert.equal(resolveTransportMode(), "SANDBOX_WEBHOOK_SIMULATOR");
+});
+
+test("Provenance ledger SHA-256 hash chain verifies integrity and detects tampering", () => {
+  const ts0 = "2026-12-01T10:00:00.000Z";
+  const payload0 = { craftName: "Banarasi Silk Stole", district: "Varanasi" };
+  const hash0 = computeProvenanceHash({
+    blockIndex: 0,
+    passportCode: "KSP-TEST-01",
+    eventType: "PASSPORT_MINTED",
+    actorLabel: "Weaver Guild",
+    payloadJson: payload0,
+    previousHash: GENESIS_PREVIOUS_HASH,
+    createdAtIso: ts0,
+  });
+
+  const ts1 = "2026-12-02T12:00:00.000Z";
+  const payload1 = { note: "Zari inspected", district: "Varanasi" };
+  const hash1 = computeProvenanceHash({
+    blockIndex: 1,
+    passportCode: "KSP-TEST-01",
+    eventType: "QUALITY_PASSED",
+    actorLabel: "QA Check",
+    payloadJson: payload1,
+    previousHash: hash0,
+    createdAtIso: ts1,
+  });
+
+  const validResult = verifyProvenanceChain("KSP-TEST-01", [
+    {
+      blockIndex: 0,
+      eventType: "PASSPORT_MINTED",
+      actorLabel: "Weaver Guild",
+      payloadJson: payload0,
+      previousHash: GENESIS_PREVIOUS_HASH,
+      entryHash: hash0,
+      createdAtIso: ts0,
+    },
+    {
+      blockIndex: 1,
+      eventType: "QUALITY_PASSED",
+      actorLabel: "QA Check",
+      payloadJson: { district: "Varanasi", note: "Zari inspected" }, // intentionally reordered keys (jsonb check)
+      previousHash: hash0,
+      entryHash: hash1,
+      createdAtIso: ts1,
+    },
+  ]);
+  assert.equal(validResult.valid, true);
+  assert.equal(validResult.blockCount, 2);
+
+  const tampered = verifyProvenanceChain("KSP-TEST-01", [
+    {
+      blockIndex: 0,
+      eventType: "PASSPORT_MINTED",
+      actorLabel: "Weaver Guild",
+      payloadJson: payload0,
+      previousHash: GENESIS_PREVIOUS_HASH,
+      entryHash: hash0,
+      createdAtIso: ts0,
+    },
+    {
+      blockIndex: 1,
+      eventType: "QUALITY_PASSED",
+      actorLabel: "QA Check",
+      payloadJson: { district: "Lucknow", note: "Zari inspected" }, // tampered district!
+      previousHash: hash0,
+      entryHash: hash1,
+      createdAtIso: ts1,
+    },
+  ]);
+  assert.equal(tampered.valid, false);
+  assert.equal(tampered.brokenAtIndex, 1);
 });
