@@ -126,16 +126,18 @@ export function CraftIntelligenceClient({
   initialSamplePath = "",
   initialCraftHint = "",
   initialDistrictHint = "",
+  initialTab = "analyze",
 }: {
   initialReports: PersistedReportRow[];
   initialSamplePath?: string;
   initialCraftHint?: string;
   initialDistrictHint?: string;
+  initialTab?: "analyze" | "history" | "guide";
 }) {
   const { locale, setLocale } = useLanguage();
   const isHi = locale === "hi";
 
-  const [tab, setTab] = useState<"analyze" | "history" | "guide">("analyze");
+  const [tab, setTab] = useState<"analyze" | "history" | "guide">(initialTab);
   const [health, setHealth] = useState<HealthState | null>(null);
   const [categories, setCategories] = useState<TaxonomyCategory[]>([]);
   const [districts, setDistricts] = useState<TaxonomyDistrict[]>([]);

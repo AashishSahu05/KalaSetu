@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function CraftIntelligencePage({
   searchParams,
 }: {
-  searchParams: Promise<{ sample?: string; craft?: string; district?: string }>;
+  searchParams: Promise<{ sample?: string; craft?: string; district?: string; tab?: string; action?: string }>;
 }) {
   const params = await searchParams;
   const reports = await prisma.craftIntelligenceReport.findMany({
@@ -39,6 +39,7 @@ export default async function CraftIntelligencePage({
         initialSamplePath={params.sample || ""}
         initialCraftHint={params.craft || ""}
         initialDistrictHint={params.district || ""}
+        initialTab={params.tab === "history" ? "history" : "analyze"}
       />
     </div>
   );

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { LanguageProvider } from "@/components/language-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { KalaSaathiLauncher } from "@/components/kalasaathi-launcher";
 import { Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = {
@@ -52,6 +53,7 @@ export default async function RootLayout({
           />
           <main className="flex-1">{children}</main>
           <SiteFooter />
+          <KalaSaathiLauncher />
         </LanguageProvider>
       </body>
     </html>
