@@ -524,6 +524,9 @@ export function ArtisanDashboardClient({ data }: { data: ArtisanDashboardData })
             </Link>
           </Button>
           <Button variant="outline" size="sm" asChild>
+            <Link href="/artisan-connect">WhatsApp &amp; IVR</Link>
+          </Button>
+          <Button variant="outline" size="sm" asChild>
             <Link href={`/artisans/${data.profile.slug}`}>Public Portfolio</Link>
           </Button>
         </div>

@@ -194,6 +194,7 @@ model ArtisanProfile {
   pickupRequests       PickupRequest[]
   designLicenses       DesignLicense[]       @relation("ArtisanLicenses")
   khakaDesigns         KhakaDesign[]
+  messagingSessions    MessagingSession[]
 
   @@index([district])
   @@index([craftSpecialization])
@@ -724,4 +725,32 @@ model VoiceCommerceLog {
   createdAt      DateTime @default(now())
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model MessagingSession {
+  id            String   @id @default(cuid())
+  sessionCode   String   @unique
+  channel       String
+  artisanId     String?
+  phoneMasked   String
+  language      String   @default("hi")
+  transportMode String   @default("SANDBOX_WEBHOOK_SIMULATOR")
+  currentMenu   String   @default("MAIN_MENU")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  artisan  ArtisanProfile?    @relation(fields: [artisanId], references: [id], onDelete: SetNull)
+  messages MessagingMessage[]
+}
+
+model MessagingMessage {
+  id          String   @id @default(cuid())
+  sessionId   String
+  direction   String
+  payloadText String
+  dtmfKey     String?
+  intentTag   String?
+  createdAt   DateTime @default(now())
+
+  session MessagingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 }

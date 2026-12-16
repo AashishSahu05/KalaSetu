@@ -10,6 +10,7 @@ import { IMAGE_ATTRIBUTIONS } from "../src/lib/image-attributions";
 import { generateKhakaBlueprint } from "../src/lib/khaka-engine";
 import { computeClusterDemandMetrics } from "../src/lib/demand-intelligence";
 import { parseVoiceCommand } from "../src/lib/voice-nlu";
+import { buildArtisanMessagingReply, resolveTransportMode } from "../src/lib/artisan-messaging";
 
 test("session tokens sign and verify accurately and reject tampering", () => {
   const token = signSessionToken({ userId: "user_123", role: "WHOLESALER" });
@@ -270,4 +271,38 @@ test("Voice NLU extracts Hindi Devanagari listing, artisan search, and commissio
   assert.equal(commissionCmd.intent, "DRAFT_COMMISSION");
   assert.equal(commissionCmd.quantity, 40);
   assert.equal(commissionCmd.district, "Moradabad");
+});
+
+test("WhatsApp and Missed-Call IVR state machine handles live workshop context cleanly", () => {
+  const ctx = {
+    artisanDisplayName: "Ansari Pitloom Brocade Guild",
+    district: "Varanasi",
+    activeOrderCount: 3,
+    openRfqCount: 2,
+    sandboxAdvanceTotalInr: 45000,
+    latestOrderNumber: "ORD-2026-001",
+    latestRfqNumber: "RFQ-2026-009",
+  };
+
+  const waStatus = buildArtisanMessagingReply({
+    channel: "WHATSAPP",
+    language: "en",
+    message: "STATUS",
+    context: ctx,
+  });
+  assert.equal(waStatus.intentTag, "WHATSAPP_ORDER_STATUS");
+  assert.match(waStatus.replyText, /3 active orders/);
+  assert.match(waStatus.replyText, /ORD-2026-001/);
+
+  const ivrAdvance = buildArtisanMessagingReply({
+    channel: "IVR_MISSED_CALL",
+    language: "en",
+    dtmfKey: "2",
+    context: ctx,
+  });
+  assert.equal(ivrAdvance.intentTag, "IVR_ADVANCE_BALANCE");
+  assert.match(ivrAdvance.replyText, /45,000/);
+  assert.match(ivrAdvance.replyText, /Sandbox/i);
+
+  assert.equal(resolveTransportMode(), "SANDBOX_WEBHOOK_SIMULATOR");
 });
