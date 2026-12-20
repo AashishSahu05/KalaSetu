@@ -15,14 +15,9 @@ export function SiteFooter() {
               <BrandName className="text-2xl text-[#FAF7EF]" />
             </div>
             <p className="max-w-md text-sm text-[#FAF7EF]/85">
-              Discover the Artisan. Commission the Craft. Empower the Creator. Built for Hack
-              Uttar Pradesh by Team Veyronix as a three-sided artisan, wholesaler, and collector
-              marketplace.
-            </p>
-            <p className="text-xs text-[#E6D5AD]">
-              Craft photography sourced under Creative Commons / Public Domain licenses from
-              Wikimedia Commons (saved locally with attributions). Demo workshop profiles and
-              sandbox lending/payments are clearly marked as demonstrations.
+              Discover the Artisan. Commission the Craft. Empower the Creator. A three-sided
+              marketplace connecting Uttar Pradesh master workshops, wholesale buyers, and
+              collectors.
             </p>
           </div>
 
@@ -130,8 +125,8 @@ export function SiteFooter() {
 
         <div className="mt-10 border-t border-[#FAF7EF]/15 pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#FAF7EF]/70">
           <span>
-            © {new Date().getFullYear()} <BrandName className="text-sm text-[#FAF7EF]" /> · Hack
-            Uttar Pradesh · Team Veyronix
+            © {new Date().getFullYear()} <BrandName className="text-sm text-[#FAF7EF]" /> · Uttar
+            Pradesh Craft Guild
           </span>
           <span>Artisan-First Commerce · Direct Workshop Attribution</span>
         </div>

@@ -8,7 +8,6 @@ import {
   Building2,
   CheckCircle2,
   Crown,
-  FlaskConical,
   Hammer,
   QrCode,
   ShieldCheck,
@@ -53,15 +52,6 @@ export function HomeContent({
 
   return (
     <div className="flex flex-col">
-      {/* Transparent Demonstration Banner */}
-      <div className="border-b border-[#C59B45]/35 bg-[#F1EAD8] px-4 py-2 text-center text-xs text-[#6D4F12]">
-        <span className="inline-flex items-center gap-1.5 font-medium">
-          <FlaskConical className="h-3.5 w-3.5 shrink-0" />
-          Craft photographs are licensed via Wikimedia Commons (illustrative craft imagery).
-          Seeded workshops are clearly marked as Sample Demonstration Profiles.
-        </span>
-      </div>
-
       {/* Immersive Photographic Hero */}
       <section className="relative overflow-hidden bg-[#0F2B22] text-[#FAF7EF]">
         <div className="absolute inset-0">
