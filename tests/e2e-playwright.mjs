@@ -1,11 +1,12 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
-const BASE = "http://127.0.0.1:3102";
+const BASE = process.env.E2E_BASE_URL || "http://127.0.0.1:3102";
 const SHOT_DIR =
-  "/Users/palaksingh/.gemini/antigravity/brain/c6dbd209-7886-479f-bda0-53b130b314eb/screenshots";
+  process.env.E2E_SHOT_DIR || path.join(os.tmpdir(), "kalasetu-e2e-shots");
 fs.mkdirSync(SHOT_DIR, { recursive: true });
 
 // Minimal valid 1x1 PNG buffer for upload & AI screening tests
@@ -108,8 +109,18 @@ async function apiReq(ctx, method, urlPath, body) {
 }
 
 async function run() {
+  const executablePath =
+    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ||
+    (process.platform === "win32"
+      ? [
+          "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+          "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+        ].find((p) => fs.existsSync(p))
+      : process.platform === "darwin"
+        ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+        : undefined);
   const browser = await chromium.launch({
-    executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    ...(executablePath ? { executablePath } : {}),
     headless: true,
   });
 
